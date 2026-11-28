@@ -1,0 +1,302 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'valnusa.solutions@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isInternalVerified() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/internal_roster/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserPublic(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'defaultIndustry', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'defaultIndustry', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.defaultIndustry is string && data.defaultIndustry.size() >= 1 && data.defaultIndustry.size() <= 80
+        && data.preferredLanguage in ['auto', 'id', 'en']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'mode', 'industry', 'language', 'accessTier', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'mode', 'industry', 'language', 'accessTier', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.mode in ['assistant', 'advisor', 'business', 'integrated']
+        && data.industry is string && data.industry.size() >= 1 && data.industry.size() <= 80
+        && data.language in ['auto', 'id', 'en']
+        && data.accessTier in ['external', 'internal_verified']
+        && (data.accessTier == 'external' || isInternalVerified())
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, sessionId) {
+      return data.keys().hasAll(['sessionId', 'ownerId', 'role', 'content', 'mode', 'createdAt'])
+        && data.keys().hasOnly(['sessionId', 'ownerId', 'role', 'content', 'mode', 'attachmentName', 'createdAt'])
+        && data.sessionId == sessionId
+        && isValidId(data.sessionId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.role in ['user', 'advisor']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 60000
+        && data.mode in ['assistant', 'advisor', 'business', 'integrated']
+        && (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 180))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAssessment(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'type', 'industry', 'summaryMetric', 'inputs', 'outputs', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'type', 'industry', 'summaryMetric', 'inputs', 'outputs', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.type in ['pump_hydraulics', 'roi_tco']
+        && data.industry is string && data.industry.size() >= 1 && data.industry.size() <= 80
+        && data.summaryMetric is string && data.summaryMetric.size() >= 1 && data.summaryMetric.size() <= 180
+        && data.inputs is map && data.inputs.size() <= 30
+        && data.outputs is map && data.outputs.size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInternalBrief(data) {
+      return data.keys().hasAll(['authorId', 'title', 'category', 'targetIndustry', 'content', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'title', 'category', 'targetIndustry', 'content', 'createdAt', 'updatedAt'])
+        && data.authorId == request.auth.uid
+        && isValidId(data.authorId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.category in ['market_intelligence', 'account_research', 'proposal_prep', 'competitive_intel', 'partnership_strategy']
+        && data.targetIndustry is string && data.targetIndustry.size() >= 1 && data.targetIndustry.size() <= 80
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 60000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRosterEntry(data, rosterUid) {
+      return data.keys().hasAll(['uid', 'label', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'label', 'grantedBy', 'createdAt'])
+        && data.uid == rosterUid
+        && isValidId(data.uid)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 120
+        && data.grantedBy == request.auth.uid
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminMarker(data, adminUid) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'createdAt'])
+        && data.uid == adminUid
+        && isValidId(data.uid)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // User public preferences (no PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPublic(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidUserPublic(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultIndustry', 'preferredLanguage', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Isolated PII subcollection
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'profile' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isValidId(userId) && docId == 'profile'
+          && isOwner(userId)
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && docId == 'profile'
+          && isOwner(userId)
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isValidId(userId) && docId == 'profile' && isAdmin();
+      }
+    }
+
+    // Advisory sessions
+    match /sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(sessionId)
+        && isVerifiedUser()
+        && isValidSession(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(sessionId)
+        && isVerifiedUser()
+        && isValidSession(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().accessTier == existing().accessTier
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'industry', 'language', 'messageCount', 'lastMessagePreview', 'updatedAt'])
+          || isAdmin()
+        );
+      allow delete: if isValidId(sessionId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // Master Gate on session messages
+      match /messages/{messageId} {
+        allow get: if isValidId(sessionId) && isValidId(messageId)
+          && isVerifiedUser()
+          && (get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerId == request.auth.uid || isAdmin());
+        allow list: if isValidId(sessionId)
+          && isVerifiedUser()
+          && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(sessionId) && isValidId(messageId)
+          && isVerifiedUser()
+          && isValidMessage(incoming(), sessionId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/sessions/$(sessionId))
+          && get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(sessionId) && isValidId(messageId)
+          && isVerifiedUser()
+          && (get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Saved Engineering & Financial Assessments
+    match /assessments/{assessmentId} {
+      allow get: if isValidId(assessmentId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(assessmentId)
+        && isVerifiedUser()
+        && isValidAssessment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(assessmentId)
+        && isVerifiedUser()
+        && isValidAssessment(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().type == existing().type
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'industry', 'summaryMetric', 'inputs', 'outputs', 'updatedAt']);
+      allow delete: if isValidId(assessmentId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Internal VALNUSA Briefs — strictly restricted to backend/roster verified internal users
+    match /internal_briefs/{briefId} {
+      allow get: if isValidId(briefId) && isInternalVerified();
+      allow list: if isInternalVerified();
+      allow create: if isValidId(briefId)
+        && isInternalVerified()
+        && isValidInternalBrief(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(briefId)
+        && isInternalVerified()
+        && isValidInternalBrief(incoming())
+        && (existing().authorId == request.auth.uid || isAdmin())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'targetIndustry', 'content', 'updatedAt']);
+      allow delete: if isValidId(briefId) && isInternalVerified() && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // Internal VALNUSA Authorized Roster
+    match /internal_roster/{rosterUid} {
+      allow get: if isValidId(rosterUid) && (isOwner(rosterUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(rosterUid)
+        && isAdmin()
+        && isValidRosterEntry(incoming(), rosterUid)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(rosterUid) && isAdmin();
+    }
+
+    // Admin Markers
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid)
+        && isBootstrappedAdmin()
+        && isValidAdminMarker(incoming(), adminUid)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminUid) && isBootstrappedAdmin();
+    }
+  }
+}

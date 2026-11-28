@@ -1,0 +1,968 @@
+MASTER PROMPT TERPADU
+
+VALNUSA – INTEGRATED INTELLIGENCE PLATFORM
+
+Corporate Website, AI Advisory, Engineering Solutions & Responsive Digital Experience
+
+1. PROJECT OBJECTIVE
+
+Transform and develop the existing VALNUSA website into a unified, modern, responsive, and intelligent digital platform.
+
+This project is NOT merely a homepage redesign or visual refresh.
+
+The objective is to evolve the entire existing VALNUSA website into an integrated corporate and industrial intelligence platform that combines:
+
+1. Corporate website and company information.
+2. Professional services and industrial engineering capabilities.
+3. Industrial solutions, products, and technologies.
+4. AI-powered technical and business advisory.
+5. Interactive AI Agent consultation workspace.
+6. Engineering analysis and technical assistance.
+7. Professional technical report generation.
+8. Customer communication and consultation channels.
+9. Future-ready digital services and integrations.
+
+The corporate website and AI consultation platform must operate as one unified VALNUSA digital ecosystem, not as two unrelated websites or separate products.
+
+Maintain the existing website as the foundation. Improve, integrate, and extend its capabilities without unnecessarily rebuilding everything from scratch.
+
+---
+
+2. BRAND IDENTITY – MUST BE PRESERVED
+
+Official brand:
+
+VALNUSA
+
+POWERED BY EXCELLENCE
+
+Company descriptor:
+
+Industrial Technology & Engineering Solutions
+
+Main positioning statement:
+
+Integrated Intelligence for Industrial Excellence
+
+Supporting statement:
+
+"Intelligent assistance, strategic advisory, and engineering solutions for your business."
+
+Brand identity requirements:
+
+- Use the official VALNUSA logo and existing brand assets.
+- Preserve the established corporate identity.
+- Maintain the existing website's visual character, colors, typography, and design language.
+- Use the existing website at valnusa.ai.studio as the primary visual reference.
+- Inspect the existing CSS, design tokens, and assets before making visual changes.
+- Harmonize new components with the existing visual system.
+- Do not introduce an unrelated color scheme or generic AI startup appearance.
+
+The visual direction should communicate:
+
+- Industrial intelligence.
+- Engineering excellence.
+- Professional consulting.
+- Technology innovation.
+- Reliability and trust.
+- Modern corporate sophistication.
+
+The overall experience should feel like a premium industrial technology and engineering company with an intelligent digital advisory capability.
+
+---
+
+3. INITIAL WEBSITE AUDIT – BEFORE IMPLEMENTATION
+
+Before modifying the website, inspect and understand the existing project.
+
+Review:
+
+- Existing frontend framework and application architecture.
+- Current page structure and navigation.
+- Existing website routes and components.
+- Existing content and company information.
+- Official logos, images, icons, and other assets.
+- Current color palette, typography, and design tokens.
+- Existing AI integration and Gemini API configuration.
+- Backend/API connections.
+- Authentication and user management, if available.
+- Database and file storage.
+- Existing consultation, chat, or report functionality.
+- Email and WhatsApp integrations, if implemented.
+- Deployment and hosting configuration.
+
+Prepare an implementation assessment that identifies:
+
+1. Existing functionality that must be preserved.
+2. Existing components that can be reused.
+3. Required improvements.
+4. Missing capabilities that need implementation.
+5. Technical dependencies and integration requirements.
+
+Do not remove or overwrite existing features without a clear technical reason.
+
+Do not replace working functionality with static mockups or simulated interactions.
+
+Implement improvements incrementally and validate the application after each major stage.
+
+---
+
+4. UNIFIED WEBSITE ARCHITECTURE
+
+The VALNUSA website must operate as one integrated digital environment.
+
+The corporate website, service catalog, product information, industrial intelligence, and AI consultation workspace must share:
+
+- One brand identity.
+- One consistent navigation system.
+- One responsive design system.
+- Consistent user experience.
+- Appropriate shared authentication where required.
+- Integrated backend services.
+- Secure and controlled data access.
+
+The AI consultation workspace may have its own dedicated route, such as:
+
+"/consultation"
+
+or
+
+"/workspace"
+
+However, it must remain part of the main VALNUSA website.
+
+Users must be able to navigate between the corporate website and AI consultation workspace without feeling that they have entered a different platform.
+
+Do not create an unrelated second website or duplicate application unless technically necessary.
+
+---
+
+5. MAIN NAVIGATION STRUCTURE
+
+Preserve the existing navigation structure and extend it appropriately.
+
+Required navigation:
+
+1. Home
+2. About Us
+3. Our Services
+4. Solutions
+5. Products
+6. Industries
+7. Technologies
+8. Projects & Insights
+9. Contact Us
+10. Consultation – Talk to AI Agent
+11. Language: EN | ID
+
+The Consultation entry should be visually distinguishable as the primary interactive destination.
+
+Navigation definitions
+
+About Us
+
+Company profile, identity, vision, mission, philosophy, expertise, and professional approach.
+
+Our Services
+
+The professional services and capabilities provided by VALNUSA.
+
+Solutions
+
+Integrated solutions designed to address industrial, operational, engineering, and business challenges.
+
+Products
+
+Actual product portfolio, product descriptions, specifications, and relevant applications.
+
+Industries
+
+Industries and market sectors served by VALNUSA.
+
+Technologies
+
+Technology capabilities, platforms, digitalization, IIoT, automation, and artificial intelligence.
+
+Projects & Insights
+
+Project references, case studies, technical insights, articles, and knowledge content.
+
+Contact Us
+
+Company contact information, inquiry forms, business communication channels, and location information.
+
+Consultation
+
+Direct access to the VALNUSA AI Agent and its consultation workspace.
+
+Avoid unnecessary duplication between Our Services, Solutions, Products, and Technologies. Each section must have a clear purpose.
+
+---
+
+6. HOMEPAGE – CORPORATE AND INTELLIGENCE GATEWAY
+
+The homepage must communicate the VALNUSA identity and provide clear access to its services and intelligence platform.
+
+Preserve the following official wording:
+
+VALNUSA
+
+POWERED BY EXCELLENCE
+
+Industrial Technology & Engineering Solutions
+
+Integrated Intelligence for Industrial Excellence
+
+"Intelligent assistance, strategic advisory, and engineering solutions for your business."
+
+Two primary calls to action:
+
+- Our Services
+- Consultation
+
+The Consultation CTA must display:
+
+Talk to AI Agent
+
+Homepage experience
+
+The homepage should include:
+
+1. Corporate hero section.
+2. Our Services overview.
+3. About VALNUSA introduction.
+4. Solutions overview.
+5. Products overview.
+6. Industries served.
+7. Technologies and capabilities.
+8. Projects & Insights.
+9. VALNUSA Intelligence / AI Consultation Gateway.
+10. Contact Us.
+
+The AI Consultation Gateway should be clearly visible and encourage visitors to interact with the AI Agent.
+
+The homepage must not become a generic AI chatbot landing page. It must retain the credibility and identity of a professional industrial technology and engineering company.
+
+---
+
+7. OUR SERVICES – FIVE CORE SERVICE MODULES
+
+Create a dedicated Our Services section with five main service categories.
+
+1. Technical Assistant
+
+AI-powered engineering assistance, technical consultation, troubleshooting, engineering calculations, and technical document analysis.
+
+Coverage includes:
+
+- Mechanical engineering.
+- Rotating equipment.
+- Pumps and compressors.
+- Turbines, motors, and gearboxes.
+- Valves, piping, and flow control.
+- Instrumentation and control.
+- Electrical and power systems.
+- Process and plant engineering.
+- Technical specifications and engineering documentation.
+
+2. Business Advisory
+
+Strategic and commercial advisory for industrial businesses and organizations.
+
+Coverage includes:
+
+- Business strategy.
+- Business development.
+- Market and opportunity analysis.
+- Commercial assessment.
+- Feasibility studies.
+- CAPEX and OPEX analysis.
+- ROI and investment evaluation.
+- Business improvement and decision support.
+
+3. IIoT & Digitalization
+
+Industrial digital transformation and intelligent technology integration.
+
+Coverage includes:
+
+- Industrial Internet of Things.
+- Sensors and connectivity.
+- Smart monitoring.
+- Industrial data analytics.
+- AI integration.
+- Automation and control integration.
+- Digital transformation.
+- Smart industrial applications.
+
+4. Maintenance & Reliability
+
+Asset performance, maintenance optimization, and reliability engineering.
+
+Coverage includes:
+
+- Maintenance strategy.
+- Predictive maintenance.
+- Condition-based monitoring.
+- Reliability engineering.
+- Failure analysis and root cause analysis.
+- Asset health assessment.
+- Maintenance cost optimization.
+- Asset performance improvement.
+
+5. Engineering Solutions
+
+Engineering improvement and integrated technical solution development.
+
+Coverage includes:
+
+- Engineering assessment.
+- System integration.
+- Process optimization.
+- Equipment and system upgrades.
+- Technical solution development.
+- Engineering project support.
+- Application engineering.
+- Industrial system improvement.
+
+Each service must have its own detail page or clearly structured detail view.
+
+Each service page should include:
+
+- Service overview.
+- Scope and capabilities.
+- Typical industrial challenges.
+- Proposed approach.
+- Relevant technologies or solutions.
+- Potential applications.
+- Relevant case studies or insights, when available.
+- Consultation CTA.
+
+The AI Agent should be capable of supporting all five service domains through one unified intelligence engine.
+
+---
+
+8. SOLUTIONS, PRODUCTS, INDUSTRIES & TECHNOLOGIES
+
+Develop the existing sections as meaningful and functional corporate content areas.
+
+Solutions
+
+Present integrated solutions that address actual industrial challenges.
+
+Organize offerings by application, problem, technology, or industry where appropriate.
+
+Products
+
+Provide a structured product portfolio.
+
+Each product detail should support relevant information such as:
+
+- Product name.
+- Description.
+- Technical specifications.
+- Features and capabilities.
+- Applications.
+- Supporting documents.
+- Related solutions.
+- Inquiry or consultation CTA.
+
+Do not fabricate product specifications, certifications, manufacturers, or technical claims.
+
+Industries
+
+Build industry-specific content for relevant sectors, including:
+
+- Mining, mineral processing, and smelting.
+- Oil & Gas.
+- Power generation and energy.
+- Cement.
+- Fertilizer.
+- Chemical, petrochemical, and oleochemical.
+- Palm oil.
+- Water and wastewater treatment.
+- General manufacturing.
+- Industrial utilities.
+
+Technologies
+
+Showcase relevant capabilities such as:
+
+- Artificial Intelligence.
+- Industrial Internet of Things.
+- Predictive analytics.
+- Smart monitoring.
+- Automation and control.
+- Industrial data integration.
+- Digital engineering.
+
+Projects & Insights
+
+Provide a professional knowledge and credibility section.
+
+Support:
+
+- Project references.
+- Case studies.
+- Technical articles.
+- Engineering insights.
+- Industry perspectives.
+- Technology developments.
+
+Only publish verified project references and approved company information. Do not invent customers, project results, or testimonials.
+
+---
+
+9. VALNUSA AI AGENT – UNIFIED INTELLIGENCE ENGINE
+
+Develop the AI Agent as an integrated intelligence capability within the VALNUSA website.
+
+The AI Agent must not be limited to a simple FAQ chatbot.
+
+It should function as an intelligent industrial technical and business advisory assistant.
+
+Its capabilities should include:
+
+1. Technical consultation.
+2. Engineering troubleshooting.
+3. Technical analysis.
+4. Engineering calculations.
+5. Equipment and system assessment.
+6. Maintenance and reliability advisory.
+7. Industrial technology evaluation.
+8. Business and commercial advisory.
+9. Technical document analysis.
+10. Image and engineering drawing analysis, where supported.
+11. Professional technical report preparation.
+12. Guided consultation and information gathering.
+
+Unified AI architecture
+
+Use one central AI intelligence engine with domain recognition and intelligent routing.
+
+Do not create five disconnected AI models for the five services.
+
+The AI Agent must identify the nature of each user request and select the appropriate reasoning domain.
+
+For example:
+
+- Pump vibration problem → Mechanical / Rotating Equipment.
+- Valve leakage → Valve / Flow Control.
+- Instrument signal instability → Instrumentation & Control.
+- Motor electrical issue → Electrical Engineering.
+- Plant process inefficiency → Process / Plant Engineering.
+- Asset failure trends → Maintenance & Reliability.
+- Monitoring system evaluation → IIoT & Digitalization.
+- Industrial investment evaluation → Business Advisory.
+
+The AI Agent must also recognize problems that involve multiple engineering disciplines.
+
+It must not force every technical problem into pump or hydraulic applications.
+
+Its reasoning should cover the full industrial environment:
+
+Component → Equipment → Process → System → Plant Performance → Business Impact.
+
+Use the existing Master System Instruction v1.3 as the governing AI knowledge and behavioral instruction where it is already configured. Preserve its universal engineering scope, diagnostic discipline, business advisory methodology, and safety requirements.
+
+Do not replace the established AI instruction with a narrower generic chatbot prompt.
+
+---
+
+10. AI CONSULTATION WORKSPACE
+
+Build a dedicated and fully functional consultation interface.
+
+The workspace should provide:
+
+- Conversational AI interface.
+- Clear user input area.
+- Conversation history, where supported.
+- Image upload.
+- PDF and document upload, where supported.
+- Technical question submission.
+- Structured AI responses.
+- Technical analysis presentation.
+- Report generation workflow.
+- Report history, where supported.
+- PDF viewing and downloading.
+- Email delivery workflow, where implemented.
+
+Consultation experience
+
+Users should be able to start a conversation naturally.
+
+Do not force users to select an engineering category before asking a question.
+
+The AI Agent should identify the domain automatically and ask relevant follow-up questions when essential information is missing.
+
+For technical analysis, responses should distinguish:
+
+- Confirmed information.
+- User-provided information.
+- Assumptions.
+- Possible causes.
+- Hypotheses.
+- Required additional data.
+- Recommendations.
+- Safety considerations.
+
+Do not present uncertain hypotheses as confirmed findings.
+
+The AI Agent must provide technically responsible recommendations and identify when professional site inspection or qualified engineering review is required.
+
+---
+
+11. PROFESSIONAL TECHNICAL REPORT GENERATION
+
+Provide a professional report workflow for technical analysis and business advisory.
+
+Where supported, the user should be able to request a formal PDF report based on the consultation.
+
+Report types may include:
+
+- Technical Advisory Report.
+- Troubleshooting Report.
+- Equipment Assessment Report.
+- Failure Analysis Report.
+- Maintenance & Reliability Assessment.
+- Technology Evaluation Report.
+- Engineering Feasibility Report.
+- Technical and Business Feasibility Report.
+
+Report design
+
+Use a professional VALNUSA-branded document layout.
+
+Include, where relevant:
+
+1. VALNUSA branding.
+2. Report title and reference number.
+3. Date and document information.
+4. Executive summary.
+5. Background and problem description.
+6. Available input data.
+7. Analysis methodology.
+8. Technical findings.
+9. Assumptions and limitations.
+10. Engineering assessment.
+11. Recommendations.
+12. Risk and safety considerations.
+13. Conclusion.
+14. References and supporting information.
+
+Use the established VALNUSA visual identity, with professional typography, clean tables, appropriate diagrams, and consistent formatting.
+
+Important implementation rule
+
+The AI should generate structured report content.
+
+Actual PDF rendering and file generation must be performed by a backend service or a reliable document-generation process.
+
+Do not simulate a PDF download or claim that a report has been generated unless the file has actually been created successfully.
+
+---
+
+12. EMAIL AND WHATSAPP INTEGRATION
+
+Integrate customer communication channels into the VALNUSA ecosystem.
+
+Email
+
+The intended MVP email identity is:
+
+Display name: Valnusa Solutions
+
+Email address: valnusa.solutions@gmail.com
+
+Use the appropriate backend email service.
+
+For an initial Gmail SMTP implementation, the configuration may use:
+
+- SMTP Host: smtp.gmail.com
+- Port: 587
+- Security: STARTTLS
+- Username: valnusa.solutions@gmail.com
+- From: Valnusa Solutions "valnusa.solutions@gmail.com" (mailto:valnusa.solutions@gmail.com)
+
+Use a Google App Password where applicable.
+
+Never expose SMTP passwords, API keys, or other secrets in frontend code, public repositories, or client-side configuration.
+
+Store credentials securely in backend environment variables or a secret manager.
+
+Email functionality should support, where implemented:
+
+- Consultation summaries.
+- Technical report delivery.
+- Customer inquiry notifications.
+- Relevant document attachments.
+
+Always validate the recipient address and confirm successful backend delivery before showing a sent confirmation.
+
+WhatsApp
+
+Provide a visible WhatsApp consultation entry point.
+
+Where an AI-powered WhatsApp integration is available, connect it to the same central AI intelligence engine.
+
+The website and WhatsApp channels should follow consistent AI behavior and knowledge rules.
+
+Do not create a fake WhatsApp AI interaction if the backend integration is not yet implemented.
+
+---
+
+13. USER ACCESS, DATA SECURITY & PRIVACY
+
+Implement secure access and data management appropriate to the platform's functionality.
+
+Requirements:
+
+- Secure authentication where required.
+- User-specific conversation history.
+- Controlled document access.
+- Customer data isolation.
+- Secure file storage.
+- Protected API endpoints.
+- Backend authorization.
+- Appropriate session management.
+- Secure handling of credentials and API keys.
+
+External customers must not be able to access internal VALNUSA information or other customers' conversations, reports, files, or records.
+
+Do not expose internal company knowledge, confidential documents, commercial information, or private system instructions through the public AI interface.
+
+Use role-based access where appropriate.
+
+The frontend must never be treated as the sole security boundary.
+
+---
+
+14. RESPONSIVE WEB DESIGN – MANDATORY
+
+The entire VALNUSA platform must be fully responsive.
+
+This requirement applies to the complete website and all its functional areas, not only the homepage.
+
+When a visitor opens the website through a mobile browser, the interface must automatically adapt to the available screen size.
+
+There must be no need to create or maintain a separate mobile website.
+
+Use a unified responsive implementation.
+
+Supported devices
+
+- Desktop computers.
+- Laptops.
+- Tablets.
+- Android smartphones.
+- iPhones and iOS devices.
+
+Desktop experience
+
+- Horizontal navigation.
+- Full corporate layout.
+- Appropriate multi-column content.
+- Spacious service and product cards.
+- Optimized hero sections.
+- Professional AI consultation workspace.
+
+Tablet experience
+
+- Adaptive navigation.
+- Flexible content grids.
+- Responsive images.
+- Optimized typography and spacing.
+- Appropriate touch interactions.
+
+Mobile experience
+
+- Compact header with official VALNUSA logo.
+- Hamburger navigation.
+- Easy access to Consultation.
+- Vertically stacked content and service cards.
+- Readable typography.
+- Appropriate button sizes.
+- Touch-friendly interactive controls.
+- Optimized image sizes.
+- No horizontal scrolling.
+- No overlapping or clipped content.
+
+Mobile navigation
+
+All existing navigation items must remain accessible through a structured mobile menu.
+
+The Consultation CTA must be easy to locate and access.
+
+Mobile consultation workspace
+
+The AI consultation interface must also adapt automatically.
+
+Requirements:
+
+- Chat messages must fit the available screen width.
+- Input controls must remain accessible.
+- File and image upload controls must be touch-friendly.
+- AI responses must be readable without excessive horizontal scrolling.
+- Report previews and downloads must work on mobile.
+- Navigation between the corporate website and consultation workspace must remain intuitive.
+
+Responsive validation
+
+Test the implementation at representative viewport widths:
+
+- 360px.
+- 390px.
+- 430px.
+- 768px.
+- 1024px.
+- 1440px.
+
+Validate:
+
+- No horizontal overflow.
+- No overlapping components.
+- No clipped text.
+- No broken navigation.
+- No distorted images.
+- No inaccessible controls.
+- No layout failures.
+- No unnecessary loading delays.
+
+Use fluid layouts, responsive breakpoints, appropriate CSS techniques, and mobile-first development practices.
+
+The same content, branding, navigation structure, and backend functionality must work across all device sizes.
+
+---
+
+15. USER EXPERIENCE & VISUAL DESIGN PRINCIPLES
+
+The overall experience must be:
+
+- Modern.
+- Premium.
+- Professional.
+- Minimalist.
+- Intuitive.
+- Consistent.
+- Fast.
+- Accessible.
+- Mobile-friendly.
+
+Avoid:
+
+- Excessive animation.
+- Unnecessary visual effects.
+- Overloaded dashboards.
+- Generic chatbot appearance.
+- Repetitive content.
+- Decorative elements that reduce usability.
+- Unnecessary page complexity.
+
+Use clear visual hierarchy and consistent component design.
+
+All buttons, links, menus, forms, uploads, and navigation elements must have meaningful and functional behavior.
+
+---
+
+16. TECHNICAL IMPLEMENTATION & INTEGRATION
+
+Preserve and reuse the existing technology stack wherever practical.
+
+Inspect the existing implementation before choosing new technologies.
+
+Potential architecture, subject to the existing project:
+
+- Frontend: existing web framework.
+- AI Engine: Gemini API.
+- Backend: secure API service.
+- Database: existing database or Supabase.
+- File Storage: secure object storage.
+- Vector Search / RAG: where required.
+- PDF Generation: backend document rendering.
+- Email: secure email service.
+- WhatsApp: supported WhatsApp API integration.
+- Hosting: existing hosting or suitable cloud infrastructure.
+
+Do not introduce unnecessary infrastructure or duplicate services.
+
+Ensure that:
+
+- API calls are handled securely.
+- AI interactions use the real configured AI service.
+- Loading states are visible.
+- Errors are handled gracefully.
+- User input is preserved when recoverable errors occur.
+- Authentication errors are handled appropriately.
+- Unsupported functions are clearly identified.
+- Integration failures do not crash the entire website.
+
+Do not expose API keys or private configuration in frontend source code.
+
+Do not replace real backend functionality with hardcoded sample responses.
+
+---
+
+17. MULTILINGUAL SUPPORT
+
+Preserve the existing EN | ID language option.
+
+Where multilingual functionality is implemented, users should be able to switch between English and Bahasa Indonesia.
+
+Requirements:
+
+- Consistent navigation translations.
+- Translated page content.
+- Consistent service terminology.
+- Appropriate AI response language based on the user's preference or conversation.
+- Consistent formatting across languages.
+
+Do not display a language switcher that does not actually work.
+
+---
+
+18. SEO, PERFORMANCE & ACCESSIBILITY
+
+Improve the website's discoverability and usability.
+
+Requirements:
+
+- Meaningful page titles and meta descriptions.
+- Appropriate heading hierarchy.
+- Search-engine-friendly page structure.
+- Descriptive image alt text.
+- Semantic HTML.
+- Optimized image assets.
+- Lazy loading where appropriate.
+- Efficient frontend rendering.
+- Responsive typography.
+- Accessible color contrast.
+- Keyboard-accessible navigation.
+- Clear focus states.
+- Appropriate loading and error states.
+
+Prioritize fast loading on mobile networks.
+
+---
+
+19. IMPLEMENTATION PHASES
+
+Implement the project in controlled stages.
+
+Phase 1 – Audit & Architecture
+
+- Inspect the current website and application.
+- Identify reusable components and existing integrations.
+- Map all existing pages and functionality.
+- Prepare the implementation plan.
+- Identify technical risks and dependencies.
+
+Phase 2 – Corporate Website Integration
+
+- Improve the overall website structure.
+- Preserve existing content and navigation.
+- Integrate the five Our Services modules.
+- Develop Solutions, Products, Industries, and Technologies sections.
+- Improve Projects & Insights and Contact Us.
+- Maintain the VALNUSA identity.
+
+Phase 3 – AI Consultation Integration
+
+- Integrate the AI Agent into the main website.
+- Connect the existing AI intelligence engine.
+- Implement the consultation workspace.
+- Enable supported document and image inputs.
+- Connect report-generation workflows.
+- Integrate supported communication channels.
+
+Phase 4 – Responsive Implementation
+
+- Adapt all website pages.
+- Adapt all navigation components.
+- Adapt all service and product sections.
+- Adapt the AI consultation workspace.
+- Validate desktop, tablet, and smartphone layouts.
+
+Phase 5 – Testing & Quality Assurance
+
+Test:
+
+- Navigation and internal links.
+- All page routes.
+- CTA functionality.
+- Service detail navigation.
+- AI Agent communication.
+- File upload.
+- Report generation.
+- PDF download.
+- Email delivery.
+- WhatsApp access.
+- Authentication.
+- Data access restrictions.
+- Mobile responsiveness.
+- Performance and error handling.
+
+Only mark a feature as completed after its actual functionality has been tested.
+
+Phase 6 – Final Optimization
+
+- Fix identified issues.
+- Improve loading performance.
+- Refine the visual experience.
+- Validate the complete user journey.
+- Confirm deployment readiness.
+
+---
+
+20. IMPORTANT DEVELOPMENT RULES
+
+Follow these rules throughout the project:
+
+1. Do not treat this project as a homepage-only redesign.
+2. Do not create an unrelated second website for AI consultation.
+3. Do not remove existing website pages or working functionality without justification.
+4. Do not replace the official VALNUSA identity or logo.
+5. Do not arbitrarily change the established color palette.
+6. Do not narrow the AI Agent to only pumps, hydraulics, or one engineering discipline.
+7. Do not create disconnected AI models for each service.
+8. Do not fabricate product specifications, company credentials, project references, or customer testimonials.
+9. Do not simulate working integrations.
+10. Do not expose confidential information, credentials, or API keys.
+11. Do not claim that an action succeeded before the backend confirms it.
+12. Do not compromise desktop functionality while improving mobile responsiveness.
+13. Do not compromise mobile usability while maintaining the desktop layout.
+14. Do not rebuild existing architecture unnecessarily.
+
+If a capability requires backend development, API configuration, external credentials, or third-party service activation, identify the dependency clearly and implement the appropriate integration where access is available.
+
+---
+
+21. FINAL PROJECT VISION
+
+The final VALNUSA platform must present one coherent digital identity:
+
+VALNUSA – POWERED BY EXCELLENCE
+
+Industrial Technology & Engineering Solutions
+
+Integrated Intelligence for Industrial Excellence
+
+A professional industrial technology and engineering platform where visitors can:
+
+- Understand VALNUSA and its capabilities.
+- Explore professional services.
+- Discover industrial solutions and products.
+- Explore relevant technologies and industries.
+- Access technical and business intelligence.
+- Consult directly with an AI Agent.
+- Request structured technical analysis.
+- Obtain professional reports where supported.
+- Connect with VALNUSA through available communication channels.
+
+The platform must work seamlessly on desktop, tablet, and mobile browsers.
+
+The final result should not look or behave like a conventional corporate website with a chatbot added as an afterthought.
+
+It should function as a unified industrial intelligence ecosystem in which corporate information, engineering expertise, technology solutions, business advisory, and AI-powered consultation are naturally integrated.
+
+Build VALNUSA as one integrated, intelligent, responsive, and future-ready digital platform.

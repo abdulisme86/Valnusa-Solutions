@@ -1,0 +1,8 @@
+{
+  "name": "VALNUSA Technical Business Advisor",
+  "description": "AI-Powered Industrial Technology & Engineering Advisory platform by VALNUSA — connecting engineering intelligence, industrial technology evaluation, and business impact.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

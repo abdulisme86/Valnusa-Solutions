@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --valnusa-navy: #102747;
+    --valnusa-blue: #147FA8;
+    --valnusa-cyan: #20B9D2;
+    --valnusa-bg: #F4F7FA;
+    --valnusa-text-muted: #526477;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: var(--valnusa-bg);
+    overflow-x: hidden;
+  }
+
+  .dark body {
+    background-color: #020617;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono, .tabular-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle engineering prose styling for Markdown advisory reports */
+.vtba-prose {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  max-width: 74ch;
+}
+
+.vtba-prose h1,
+.vtba-prose h2,
+.vtba-prose h3,
+.vtba-prose h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-top: 1.35rem;
+  margin-bottom: 0.5rem;
+  color: inherit;
+}
+
+.vtba-prose h2 {
+  font-size: 1.0625rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.vtba-prose h3 {
+  font-size: 0.96875rem;
+}
+
+.vtba-prose p {
+  margin-bottom: 0.75rem;
+}
+
+.vtba-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.vtba-prose ul,
+.vtba-prose ol {
+  margin: 0.5rem 0 0.85rem 1.25rem;
+}
+
+.vtba-prose ul {
+  list-style-type: disc;
+}
+
+.vtba-prose ol {
+  list-style-type: decimal;
+}
+
+.vtba-prose li {
+  margin-bottom: 0.3rem;
+}
+
+.vtba-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.9rem 0;
+  font-size: 0.84375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vtba-prose th {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+  background-color: rgba(148, 163, 184, 0.08);
+}
+
+.vtba-prose td {
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  vertical-align: top;
+}
+
+.vtba-prose pre {
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  margin: 0.75rem 0;
+  background-color: rgba(15, 23, 42, 0.06);
+}
+
+.dark .vtba-prose pre {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.vtba-prose code {
+  font-size: 0.84em;
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+  background-color: rgba(148, 163, 184, 0.14);
+}
+
+.vtba-prose pre code {
+  padding: 0;
+  background: transparent;
+}
