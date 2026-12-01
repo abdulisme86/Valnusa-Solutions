@@ -28,6 +28,8 @@ import { HomepageView, type ProductsHubTab } from './components/HomepageView';
 import { InternalWorkspace } from './components/InternalWorkspace';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { MobileFullScreenNav } from './components/MobileFullScreenNav';
+import { MrPalapaAssistantPanel } from './components/MrPalapaAssistantPanel';
+import { MrPalapaFloatingWidget } from './components/mr-palapa/MrPalapaFloatingWidget';
 import type { ProductsInitialFocus } from './components/ProductsCatalogView';
 import { ReportStudio } from './components/ReportStudio';
 import { SavedCasesView } from './components/SavedCasesView';
@@ -40,6 +42,13 @@ import {
   SITE_COPY,
   SOLUTION_PILLARS,
 } from './data/valnusaContent';
+import {
+  fetchOrganizationOverview,
+  fetchPalapaHealth,
+  listEnterpriseOrganizations,
+  seedEnterpriseDemoWorkspace,
+  type PalapaHealthStatus,
+} from './lib/enterpriseApi';
 import {
   addSessionMessage,
   auth,
@@ -73,16 +82,22 @@ import {
   type AssessmentType,
   type AttachmentItem,
   type EngineeringAssessment,
+  type EnterpriseActiveSelection,
+  type EnterpriseOverviewPayload,
   type FormalReportRecord,
+  type IndustrialAssetRecord,
   type IndustrySlug,
   type InternalBrief,
   type LanguagePreference,
+  type MrPalapaPanelTarget,
+  type OrganizationRecord,
   type OutputFormat,
   type PalapaDomainId,
   type ServiceModuleId,
   type SiteLanguage,
   type SolutionId,
   type TechnologyCategoryId,
+  type UserRoleRecord,
   type VerifiedCallerInfo,
   type WorkspaceSectionId,
   type WorkspaceTab,
@@ -241,10 +256,34 @@ function MainApp() {
   );
   const [productsFocus, setProductsFocus] = useState<ProductsInitialFocus | null>(null);
 
+  // Enterprise MVP + Mr. Palapa Panel state
+  const [organizations, setOrganizations] = useState<OrganizationRecord[]>([]);
+  const [memberships, setMemberships] = useState<UserRoleRecord[]>([]);
+  const [enterpriseSelection, setEnterpriseSelection] = useState<EnterpriseActiveSelection>({
+    organizationId: null,
+    plantId: null,
+    assetId: null,
+  });
+  const [enterpriseOverview, setEnterpriseOverview] = useState<EnterpriseOverviewPayload | null>(
+    null
+  );
+  const [enterpriseLoading, setEnterpriseLoading] = useState(false);
+  const [enterpriseError, setEnterpriseError] = useState<string | null>(null);
+  const [palapaHealth, setPalapaHealth] = useState<PalapaHealthStatus | null>(null);
+  const [mrPalapaPanel, setMrPalapaPanel] = useState<MrPalapaPanelTarget>({ isOpen: false });
+
   const abortRef = useRef<AbortController | null>(null);
   const toolsDropdownRef = useRef<HTMLDivElement | null>(null);
   const hamburgerButtonRef = useRef<HTMLButtonElement | null>(null);
   const copy = SITE_COPY[siteLang];
+
+  useEffect(() => {
+    fetchPalapaHealth()
+      .then(setPalapaHealth)
+      .catch(() => {
+        // Ignore transient health check failure
+      });
+  }, []);
 
   // Sync Tailwind .dark class on root html element
   useEffect(() => {
@@ -396,60 +435,117 @@ function MainApp() {
     setLanguage(nextLang);
   };
 
-  const verifyBackendAndLoadData = useCallback(async (firebaseUser: User | null) => {
-    if (!firebaseUser) {
-      setAccessTier('external');
-      setIsAdmin(false);
-      setUserProfile(null);
-      setSessions([]);
-      setAssessments([]);
-      setSavedReports([]);
-      setActiveSessionId(null);
-      setMessages([]);
-      return;
-    }
+  const loadEnterpriseForToken = useCallback(
+    async (idToken: string, preferredOrgId?: string | null) => {
+      setEnterpriseLoading(true);
+      setEnterpriseError(null);
+      try {
+        const { organizations: orgs, memberships: mems } =
+          await listEnterpriseOrganizations(idToken);
+        setOrganizations(orgs);
+        setMemberships(mems);
 
-    setDataLoading(true);
-    try {
-      const idToken = await firebaseUser.getIdToken();
-      const resp = await fetch('/api/auth/verify-tier', {
-        headers: { Authorization: `Bearer ${idToken}` },
-      });
-      if (resp.ok) {
-        const info = (await resp.json()) as VerifiedCallerInfo;
-        let resolvedTier: AccessTier = info.accessTier;
-        if (resolvedTier === 'external') {
-          const inRoster = await checkFirestoreInternalEligibility(firebaseUser.uid);
-          if (inRoster) resolvedTier = 'internal_verified';
+        const targetOrgId =
+          preferredOrgId && orgs.some((o) => o.orgId === preferredOrgId)
+            ? preferredOrgId
+            : orgs[0]?.orgId || null;
+
+        if (targetOrgId) {
+          const ov = await fetchOrganizationOverview(idToken, targetOrgId);
+          setEnterpriseOverview(ov);
+          setEnterpriseSelection((prev) => ({
+            organizationId: targetOrgId,
+            plantId:
+              prev.organizationId === targetOrgId &&
+              prev.plantId &&
+              ov.plants.some((p) => p.id === prev.plantId)
+                ? prev.plantId
+                : ov.plants[0]?.id || null,
+            assetId:
+              prev.organizationId === targetOrgId &&
+              prev.assetId &&
+              ov.assets.some((a) => a.id === prev.assetId)
+                ? prev.assetId
+                : null,
+          }));
+        } else {
+          setEnterpriseOverview(null);
+          setEnterpriseSelection({ organizationId: null, plantId: null, assetId: null });
         }
-        setAccessTier(resolvedTier);
-        setIsAdmin(Boolean(info.isAdmin));
-      } else {
+      } catch (err) {
+        setEnterpriseError(
+          err instanceof Error ? err.message : 'Unable to load enterprise organization context.'
+        );
+      } finally {
+        setEnterpriseLoading(false);
+      }
+    },
+    []
+  );
+
+  const verifyBackendAndLoadData = useCallback(
+    async (firebaseUser: User | null) => {
+      if (!firebaseUser) {
         setAccessTier('external');
         setIsAdmin(false);
+        setUserProfile(null);
+        setSessions([]);
+        setAssessments([]);
+        setSavedReports([]);
+        setActiveSessionId(null);
+        setMessages([]);
+        setOrganizations([]);
+        setMemberships([]);
+        setEnterpriseOverview(null);
+        setEnterpriseSelection({ organizationId: null, plantId: null, assetId: null });
+        setEnterpriseError(null);
+        return;
       }
 
-      await syncUserProfile(firebaseUser);
-      const [userSessions, userAssessments, userReports, profilePrefs] = await Promise.all([
-        fetchUserSessions(firebaseUser.uid),
-        fetchUserAssessments(firebaseUser.uid),
-        fetchUserReports(firebaseUser.uid),
-        fetchUserProfile(firebaseUser.uid),
-      ]);
-      setSessions(userSessions);
-      setAssessments(userAssessments);
-      setSavedReports(userReports);
-      if (profilePrefs) {
-        setUserProfile(profilePrefs);
-        setIndustry(profilePrefs.defaultIndustry);
-        setLanguage(profilePrefs.preferredLanguage);
+      setDataLoading(true);
+      try {
+        const idToken = await firebaseUser.getIdToken();
+        const resp = await fetch('/api/auth/verify-tier', {
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (resp.ok) {
+          const info = (await resp.json()) as VerifiedCallerInfo;
+          let resolvedTier: AccessTier = info.accessTier;
+          if (resolvedTier === 'external') {
+            const inRoster = await checkFirestoreInternalEligibility(firebaseUser.uid);
+            if (inRoster) resolvedTier = 'internal_verified';
+          }
+          setAccessTier(resolvedTier);
+          setIsAdmin(Boolean(info.isAdmin));
+        } else {
+          setAccessTier('external');
+          setIsAdmin(false);
+        }
+
+        await syncUserProfile(firebaseUser);
+        const [userSessions, userAssessments, userReports, profilePrefs] = await Promise.all([
+          fetchUserSessions(firebaseUser.uid),
+          fetchUserAssessments(firebaseUser.uid),
+          fetchUserReports(firebaseUser.uid),
+          fetchUserProfile(firebaseUser.uid),
+          loadEnterpriseForToken(idToken),
+        ]);
+        setSessions(userSessions);
+        setAssessments(userAssessments);
+        setSavedReports(userReports);
+        if (profilePrefs) {
+          setUserProfile(profilePrefs);
+          setIndustry(profilePrefs.defaultIndustry);
+          setLanguage(profilePrefs.preferredLanguage);
+        }
+      } catch (err) {
+        console.error('Initialization error:', err);
+      } finally {
+        setDataLoading(false);
       }
-    } catch (err) {
-      console.error('Initialization error:', err);
-    } finally {
-      setDataLoading(false);
-    }
-  }, []);
+    },
+    [loadEnterpriseForToken]
+  );
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
@@ -570,6 +666,104 @@ function MainApp() {
     setIsStreaming(false);
   };
 
+  const handleSelectOrganization = async (orgId: string) => {
+    if (!user) return;
+    setEnterpriseSelection({ organizationId: orgId, plantId: null, assetId: null });
+    const token = await user.getIdToken();
+    await loadEnterpriseForToken(token, orgId);
+  };
+
+  const handleSelectPlant = (plantId: string | null) => {
+    setEnterpriseSelection((prev) => ({
+      ...prev,
+      plantId,
+      assetId: null,
+    }));
+  };
+
+  const handleSelectAsset = (assetId: string | null) => {
+    const matched = enterpriseOverview?.assets.find((a) => a.id === assetId);
+    setEnterpriseSelection((prev) => ({
+      ...prev,
+      plantId: matched ? matched.plantId : prev.plantId,
+      assetId,
+    }));
+  };
+
+  const handleSeedDemoWorkspace = async () => {
+    if (!user) {
+      await handleSignIn();
+      return;
+    }
+    setEnterpriseLoading(true);
+    setEnterpriseError(null);
+    try {
+      const token = await user.getIdToken();
+      const seeded = await seedEnterpriseDemoWorkspace(token);
+      await loadEnterpriseForToken(token, seeded.orgId);
+      setEnterpriseSelection({
+        organizationId: seeded.orgId,
+        plantId: seeded.plantId,
+        assetId: seeded.assetIds[0] || null,
+      });
+    } catch (err) {
+      setEnterpriseError(
+        err instanceof Error ? err.message : 'Unable to initialize sample enterprise workspace.'
+      );
+    } finally {
+      setEnterpriseLoading(false);
+    }
+  };
+
+  const handleRefreshEnterpriseOverview = async () => {
+    if (!user || !enterpriseSelection.organizationId) return;
+    const token = await user.getIdToken();
+    await loadEnterpriseForToken(token, enterpriseSelection.organizationId);
+  };
+
+  const handleOpenMrPalapaPanel = (opts?: {
+    organizationId?: string | null;
+    plantId?: string | null;
+    assetId?: string | null;
+    contextTitle?: string;
+    promptSeed?: string;
+  }) => {
+    const orgId = opts?.organizationId ?? enterpriseSelection.organizationId;
+    const plantId = opts?.plantId ?? enterpriseSelection.plantId;
+    const assetId = opts?.assetId ?? enterpriseSelection.assetId;
+    if (orgId || plantId || assetId) {
+      setEnterpriseSelection({
+        organizationId: orgId || null,
+        plantId: plantId || null,
+        assetId: assetId || null,
+      });
+    }
+    setMrPalapaPanel({
+      isOpen: true,
+      organizationId: orgId,
+      plantId,
+      assetId,
+      contextTitle: opts?.contextTitle,
+      promptSeed: opts?.promptSeed,
+    });
+  };
+
+  const handleSendAssetToCalculator = (
+    asset: IndustrialAssetRecord,
+    calcType: AssessmentType
+  ) => {
+    setEnterpriseSelection((prev) => ({
+      ...prev,
+      organizationId: asset.orgId,
+      plantId: asset.plantId,
+      assetId: asset.id,
+    }));
+    navigateToTab('digital-workspace', undefined, {
+      workspaceSection: 'calculators',
+      calculatorType: calcType,
+    });
+  };
+
   const handleSendMessage = async (text: string, attachments: AttachmentItem[]) => {
     setErrorBanner(null);
     const displayText =
@@ -578,6 +772,13 @@ function MainApp() {
     const attachmentLabel = attachments.map((a) => a.name).join(', ') || undefined;
     let currentSessionId = activeSessionId;
     const ownerId = user?.uid || 'guest';
+    const activeOrgId =
+      (mrPalapaPanel.isOpen ? mrPalapaPanel.organizationId : enterpriseSelection.organizationId) ||
+      undefined;
+    const activePlantId =
+      (mrPalapaPanel.isOpen ? mrPalapaPanel.plantId : enterpriseSelection.plantId) || undefined;
+    const activeAssetId =
+      (mrPalapaPanel.isOpen ? mrPalapaPanel.assetId : enterpriseSelection.assetId) || undefined;
 
     if (!currentSessionId) {
       currentSessionId = makeSafeId('sess');
@@ -592,6 +793,9 @@ function MainApp() {
         accessTier,
         messageCount: 0,
         lastMessagePreview: displayText.slice(0, 140),
+        orgId: activeOrgId,
+        plantId: activePlantId,
+        assetId: activeAssetId,
         createdAtMs: Date.now(),
         updatedAtMs: Date.now(),
       };
@@ -606,6 +810,9 @@ function MainApp() {
           language,
           accessTier,
           lastMessagePreview: displayText.slice(0, 140),
+          orgId: activeOrgId,
+          plantId: activePlantId,
+          assetId: activeAssetId,
         });
       }
       setSessions((prev) => [newSess, ...prev]);
@@ -669,6 +876,9 @@ function MainApp() {
             data: a.data,
           })),
           calculationContext: calculationContext?.summary || undefined,
+          organizationId: activeOrgId || undefined,
+          plantId: activePlantId || undefined,
+          assetId: activeAssetId || undefined,
         }),
       });
 
@@ -835,6 +1045,9 @@ function MainApp() {
       assessmentId,
       ownerId: user.uid,
       ...payload,
+      orgId: enterpriseSelection.organizationId || undefined,
+      plantId: enterpriseSelection.plantId || undefined,
+      assetId: enterpriseSelection.assetId || undefined,
     });
     const refreshed = await fetchUserAssessments(user.uid);
     setAssessments(refreshed);
@@ -888,6 +1101,9 @@ function MainApp() {
       reportId,
       ownerId: user.uid,
       ...params,
+      orgId: enterpriseSelection.organizationId || undefined,
+      plantId: enterpriseSelection.plantId || undefined,
+      assetId: enterpriseSelection.assetId || undefined,
     });
     const refreshed = await fetchUserReports(user.uid);
     setSavedReports(refreshed);
@@ -1284,6 +1500,26 @@ function MainApp() {
             onStopStreaming={handleStopStreaming}
             onDismissError={() => setErrorBanner(null)}
             onCreateReport={() => navigateToTab('reports')}
+            enterpriseBanner={
+              enterpriseOverview
+                ? {
+                    orgName: enterpriseOverview.organization.name,
+                    role: enterpriseOverview.membership.role,
+                    plantName: enterpriseOverview.plants.find(
+                      (p) => p.id === enterpriseSelection.plantId
+                    )?.name,
+                    assetTag: enterpriseOverview.assets.find(
+                      (a) => a.id === enterpriseSelection.assetId
+                    )?.assetTag,
+                    assetName: enterpriseOverview.assets.find(
+                      (a) => a.id === enterpriseSelection.assetId
+                    )?.name,
+                  }
+                : null
+            }
+            onOpenEnterpriseAssets={() =>
+              navigateToTab('digital-workspace', undefined, { workspaceSection: 'assets' })
+            }
           />
         )}
 
@@ -1345,6 +1581,20 @@ function MainApp() {
             onFollowUpInConsole={handleFollowUpFromReport}
             onLaunchInternalAdvisory={handleLaunchInternalBrief}
             getIdToken={() => (user ? user.getIdToken() : Promise.resolve(null))}
+            organizations={organizations}
+            memberships={memberships}
+            enterpriseSelection={enterpriseSelection}
+            enterpriseOverview={enterpriseOverview}
+            enterpriseLoading={enterpriseLoading}
+            enterpriseError={enterpriseError}
+            palapaHealth={palapaHealth}
+            onSelectOrganization={(orgId) => void handleSelectOrganization(orgId)}
+            onSelectPlant={handleSelectPlant}
+            onSelectAsset={handleSelectAsset}
+            onSeedDemoWorkspace={handleSeedDemoWorkspace}
+            onRefreshEnterpriseOverview={handleRefreshEnterpriseOverview}
+            onOpenMrPalapaPanel={handleOpenMrPalapaPanel}
+            onSendAssetToCalculator={handleSendAssetToCalculator}
           />
         )}
 
@@ -1375,6 +1625,7 @@ function MainApp() {
             onDeleteReportRecord={handleDeleteReportRecord}
             onFollowUpInConsole={handleFollowUpFromReport}
             getIdToken={() => (user ? user.getIdToken() : Promise.resolve(null))}
+            enterpriseSelection={enterpriseSelection}
           />
         )}
 
@@ -1420,10 +1671,10 @@ function MainApp() {
             <ValnusaBrandMark variant="footer" compact />
             <div className="space-y-0.5 sm:border-l sm:border-white/15 sm:pl-4">
               <div className="text-xs text-slate-200 font-medium">
-                Industrial Technology &amp; Engineering Solutions
+                Industrial Maintenance &amp; Reliability Solutions
               </div>
               <div className="text-[11px] text-slate-300">
-                Integrated Intelligence for Industrial Excellence
+                Powered by Excellence.
               </div>
               <div className="text-[11px] text-[#75D3F5]">
                 valnusa.solutions@gmail.com · https://valnusa.ai.studio
@@ -1501,6 +1752,64 @@ function MainApp() {
           </div>
         </div>
       </footer>
+
+      {/* Official Floating Mr. Palapa AI Assistant across VALNUSA corporate website */}
+      <MrPalapaFloatingWidget
+        activeTab={activeTab}
+        siteLang={siteLang}
+        hidden={
+          mobileMenuOpen ||
+          mrPalapaPanel.isOpen ||
+          activeTab === 'workspace' ||
+          (activeTab === 'digital-workspace' && workspaceSection === 'consultations')
+        }
+        organizationId={enterpriseSelection.organizationId}
+        plantId={enterpriseSelection.plantId}
+        assetId={enterpriseSelection.assetId}
+        activeAssetLabel={
+          enterpriseSelection.assetId && enterpriseOverview
+            ? enterpriseOverview.assets.find((a) => a.id === enterpriseSelection.assetId)
+                ?.assetTag || null
+            : null
+        }
+        onOpenFullWorkspace={() =>
+          navigateToTab('digital-workspace', undefined, { workspaceSection: 'consultations' })
+        }
+        onNavigateTab={(tab, opts) => navigateToTab(tab, undefined, opts)}
+      />
+
+      <MrPalapaAssistantPanel
+        panelTarget={mrPalapaPanel}
+        siteLang={siteLang}
+        isAuthenticated={Boolean(user)}
+        userEmail={user?.email || null}
+        overview={enterpriseOverview}
+        activeAsset={
+          enterpriseOverview?.assets.find(
+            (a) => a.id === (mrPalapaPanel.assetId ?? enterpriseSelection.assetId)
+          ) || null
+        }
+        messages={messages}
+        mode={mode}
+        isStreaming={isStreaming}
+        streamingText={streamingText}
+        errorBanner={errorBanner}
+        onClose={() => setMrPalapaPanel((prev) => ({ ...prev, isOpen: false }))}
+        onSignIn={() => void handleSignIn()}
+        onChangeMode={setMode}
+        onNewSession={handleNewSession}
+        onSendMessage={handleSendMessage}
+        onStopStreaming={handleStopStreaming}
+        onDismissError={() => setErrorBanner(null)}
+        onExpandFullConsole={() => {
+          setMrPalapaPanel((prev) => ({ ...prev, isOpen: false }));
+          navigateToTab('digital-workspace', undefined, { workspaceSection: 'consultations' });
+        }}
+        onOpenReportStudio={() => {
+          setMrPalapaPanel((prev) => ({ ...prev, isOpen: false }));
+          navigateToTab('digital-workspace', undefined, { workspaceSection: 'reports' });
+        }}
+      />
 
       {/* Mobile Sticky Bottom Navigation Bar (< xl) */}
       <MobileBottomNav

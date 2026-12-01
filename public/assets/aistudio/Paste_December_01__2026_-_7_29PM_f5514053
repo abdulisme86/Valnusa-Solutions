@@ -1,0 +1,1120 @@
+MASTER PROMPT
+
+VALNUSA CORPORATE WEBSITE REDESIGN & MR. PALAPA AI ASSISTANT INTEGRATION
+
+1. ROLE AND OBJECTIVE
+
+Act as a Senior Digital Product Architect, UX/UI Designer, Brand Experience Designer, Frontend Engineer, Backend Integration Engineer, and AI Application Engineer.
+
+Your task is to redesign and rebuild the existing VALNUSA corporate website into a modern, professional, premium industrial maintenance and reliability solutions website, and integrate Mr. Palapa as its interactive AI assistant.
+
+This is not a simple visual refresh.
+
+Perform a complete frontend redesign and rebuild while preserving, improving, and reusing the existing backend infrastructure, APIs, database connections, business logic, and functional modules wherever appropriate.
+
+The final result must feel like a professionally designed industrial technology company website, not a generic AI-generated corporate template.
+
+Prioritize:
+
+- Strong corporate identity.
+- Clear industrial market positioning.
+- Professional visual hierarchy.
+- Excellent desktop and mobile experience.
+- Clear navigation and information architecture.
+- Functional product, solution, service, and inquiry journeys.
+- Seamless Mr. Palapa integration.
+- Maintainable and scalable architecture.
+
+---
+
+2. SOURCE REPOSITORIES
+
+You must work with two separate repositories.
+
+A. VALNUSA Corporate Website
+
+Repository:
+https://github.com/abdulisme86/valnusa
+
+This is the primary website project.
+
+Use it as the existing technical and functional foundation, including:
+
+- Existing frontend application and routing.
+- Backend services.
+- Database and Supabase integration.
+- Product catalog and category data.
+- Solutions and services modules.
+- Industries and project modules.
+- Contact and inquiry functionality.
+- RFQ functionality.
+- Admin and CMS functionality.
+- Existing API integrations.
+
+Important:
+
+The current website's visual layout is NOT the design reference.
+
+Do not reproduce the old GitHub website layout. Do not merely reskin the existing pages. Create a substantially new visual experience.
+
+B. Mr. Palapa / PALAPA Repository
+
+Repository:
+https://github.com/abdulisme86/Mr.-Palapa
+
+This is the canonical source for Mr. Palapa.
+
+Inspect this repository to identify and reuse the actual:
+
+- Mr. Palapa character assets.
+- Avatar and visual components.
+- Chat interface components.
+- Animation controller.
+- Assistant interaction logic.
+- API implementation and documentation.
+- Existing message and conversation structures.
+- Relevant integration capabilities.
+
+Do not assume that the repository has the same structure as the VALNUSA repository.
+
+Do not copy the entire PALAPA application into the corporate website.
+
+Only integrate the components and capabilities required for the public-facing Mr. Palapa assistant.
+
+Keep the two repositories conceptually and technically separate.
+
+---
+
+3. OFFICIAL BRAND IDENTITY
+
+Use the following brand identity consistently.
+
+Brand: VALNUSA
+
+Corporate Descriptor:
+Industrial Maintenance & Reliability Solutions
+
+Tagline:
+Powered by Excellence.
+
+VALNUSA is an industrial maintenance and reliability solutions company.
+
+Its corporate website must communicate professional industrial capability, engineering understanding, technical credibility, and a solutions-oriented approach.
+
+Core business focus
+
+Organize the website around these areas:
+
+1. Industrial Maintenance
+2. Asset Reliability
+3. Predictive Maintenance
+4. Condition Monitoring
+5. Engineering Solutions
+6. Industrial Digitalization
+7. Industrial IoT (IIoT)
+8. Smart Maintenance
+9. Technical Services
+10. Industrial Support
+
+These are business focus areas. Do not automatically present every item as a proven or currently available product or service without checking the existing company information.
+
+Visual identity
+
+Primary colors:
+
+- Deep Navy.
+- Dark Indigo.
+- White.
+- Cyan.
+- Sky Blue.
+- Subtle light-blue accents.
+
+Visual direction:
+
+- Premium industrial corporate identity.
+- Clean and structured.
+- Modern engineering aesthetics.
+- Strong typography.
+- Generous whitespace.
+- Professional industrial photography.
+- Subtle technical patterns and visual elements.
+- Carefully controlled gradients.
+- Consistent iconography.
+
+Avoid:
+
+- Green or gold as primary brand colors.
+- Excessive neon effects.
+- Excessive gradients.
+- Generic AI startup aesthetics.
+- Overly futuristic interfaces.
+- Unnecessary decorative animations.
+- Stock-template appearance.
+
+The website must look credible to plant managers, engineering managers, maintenance managers, reliability engineers, procurement teams, and industrial decision-makers.
+
+---
+
+4. REDESIGN APPROACH
+
+Use this approach:
+
+REDESIGN & REBUILD FRONTEND — PRESERVE BACKEND.
+
+Frontend
+
+Redesign:
+
+- Overall website layout.
+- Homepage.
+- Header and navigation.
+- Hero section.
+- Typography.
+- Color system.
+- Page structures.
+- Content sections.
+- Cards and grids.
+- Buttons and interactions.
+- Product presentation.
+- Solution presentation.
+- Footer.
+- Mobile navigation.
+- Responsive layouts.
+- Mr. Palapa floating assistant.
+
+Do not retain the old page layout simply because it already exists in the repository.
+
+Backend
+
+Preserve and reuse useful existing:
+
+- API endpoints.
+- Database connections.
+- Supabase configuration.
+- Authentication.
+- Product and content data.
+- Inquiry and RFQ processing.
+- Admin/CMS workflows.
+- Existing business logic.
+
+Do not unnecessarily replace working backend functionality.
+
+Before modifying the backend, inspect the actual implementation and document what exists.
+
+If an existing function is incomplete, improve it carefully without breaking other modules.
+
+Design approval stage
+
+Before making extensive implementation changes:
+
+1. Inspect the existing repositories.
+2. Understand the current technical architecture.
+3. Identify reusable functional modules.
+4. Develop a new design system.
+5. Present the proposed desktop homepage.
+6. Present the proposed mobile homepage.
+7. Present the navigation and page structure.
+8. Present the Mr. Palapa widget design.
+9. Check the design against the official brand identity.
+10. Proceed with implementation based on the approved design direction.
+
+Do not use the existing website screenshot as the visual target.
+
+---
+
+5. OFFICIAL WEBSITE INFORMATION ARCHITECTURE
+
+Use this exact main navigation structure.
+
+Main Navigation
+
+1. Home
+2. About Us
+3. Solutions
+4. Products
+5. Services
+6. Industries
+7. Projects
+8. Resources
+9. Contact Us
+
+This structure is mandatory.
+
+Do not add Technologies, Insights, or Case Studies as separate top-level navigation items.
+
+Resources submenu
+
+Resources contains:
+
+1. Technologies
+2. Insights
+3. Case Studies
+
+Navigation behavior
+
+Desktop:
+
+- Horizontal main navigation.
+- Clear active-page indication.
+- Resources dropdown or mega-menu.
+- Professional hover and focus states.
+- Contact Us should remain easy to access.
+
+Mobile:
+
+- Responsive header.
+- Compact logo.
+- Hamburger menu.
+- Expandable Resources submenu.
+- Touch-friendly navigation.
+- Clear navigation hierarchy.
+
+Dedicated pages
+
+Create a dedicated page for each main navigation item.
+
+Resources must have its three dedicated child pages:
+
+- Technologies.
+- Insights.
+- Case Studies.
+
+Map existing website content and CMS modules into this structure. Avoid duplicating content or creating unnecessary parallel modules.
+
+---
+
+6. HOMEPAGE DESIGN
+
+Build a new homepage with a clear corporate narrative.
+
+The homepage should communicate what VALNUSA does, whom it serves, and how its solutions support industrial maintenance and asset reliability.
+
+Use this proposed content architecture:
+
+Section 1 — Header
+
+- VALNUSA logo.
+- Main navigation.
+- Contact Us action.
+- Responsive behavior.
+
+Section 2 — Hero
+
+Create a strong, visually distinctive industrial hero section.
+
+Use a relevant industrial image or visual showing a modern industrial environment, plant equipment, machinery, or engineering operations.
+
+Primary brand descriptor:
+
+Industrial Maintenance & Reliability Solutions
+
+Tagline:
+
+Powered by Excellence.
+
+The supporting copy should explain VALNUSA's role in supporting industrial maintenance, asset reliability, engineering solutions, and industrial performance.
+
+Avoid exaggerated claims, vague slogans, and generic AI-generated marketing language.
+
+Include clear calls to action such as:
+
+- Explore Our Solutions.
+- Discover Our Products.
+- Contact Our Team.
+
+Section 3 — About VALNUSA
+
+Introduce the company, its approach, and its industrial focus.
+
+Emphasize engineering understanding, industrial experience, maintenance, reliability, and technical solutions.
+
+Do not invent company history, number of employees, certifications, or project achievements.
+
+Section 4 — Solutions
+
+Present the company's solution areas using structured cards or visual blocks.
+
+Each solution must have:
+
+- Title.
+- Short explanation.
+- Relevant icon or image.
+- Link to its dedicated page.
+
+Only publish claims supported by actual company information.
+
+Section 5 — Products
+
+Present the product catalog with:
+
+- Product categories.
+- Product images.
+- Product descriptions.
+- Available technical information.
+- Product detail links.
+- Inquiry or RFQ actions.
+
+Use actual catalog data from the existing repository or verified company data.
+
+Do not invent manufacturers, brands, specifications, availability, or pricing.
+
+Section 6 — Services
+
+Present actual technical services and support capabilities.
+
+Use clear service descriptions and relevant visuals.
+
+Do not create fictitious service offerings.
+
+Section 7 — Industries
+
+Present relevant industrial sectors supported by verified company information.
+
+Use industry-specific imagery and concise explanations.
+
+Do not claim customer relationships or project experience without evidence.
+
+Section 8 — Projects
+
+Present verified project references only.
+
+If actual project information is not available, create an appropriate empty state or hide unpublished project references.
+
+Never publish illustrative projects as real customer projects.
+
+Section 9 — Resources
+
+Present three content categories:
+
+- Technologies.
+- Insights.
+- Case Studies.
+
+Provide a clear pathway to explore technical knowledge, industry information, and relevant case studies.
+
+Section 10 — Contact and Inquiry
+
+Create a strong contact section with:
+
+- Contact form.
+- Inquiry submission.
+- RFQ pathway.
+- Relevant contact information.
+- Clear response expectations only when verified.
+
+Section 11 — Footer
+
+Include:
+
+- VALNUSA identity.
+- Main navigation.
+- Relevant business links.
+- Contact information.
+- Legal links if available.
+- Social media links if verified.
+
+The Mr. Palapa chat panel has its own footer labeled Powered by VALNUSA.
+
+---
+
+7. MR. PALAPA — AI ASSISTANT INTEGRATION
+
+Integrate Mr. Palapa as the official AI assistant of the VALNUSA website.
+
+Mr. Palapa is the only AI assistant character presented on the website.
+
+Do not introduce SATRIA or another parallel assistant identity.
+
+Positioning
+
+Mr. Palapa is a friendly, professional industrial AI assistant who helps website visitors explore VALNUSA's industrial maintenance and reliability solutions, find products, understand technical topics, and connect with the VALNUSA team.
+
+Mr. Palapa is an assistant experience, not a replacement for the company's human engineering and commercial team.
+
+Character source
+
+Use the latest approved Mr. Palapa character image as the visual reference.
+
+Character appearance must remain consistent:
+
+- White industrial safety helmet.
+- Official PALAPA logo on the helmet.
+- Transparent industrial safety glasses.
+- Navy industrial engineer uniform or vest.
+- White shirt.
+- Cyan accents.
+- Reflective safety details where appropriate.
+- Official PALAPA logo on the uniform or tablet.
+- Friendly, professional young adult male industrial engineer appearance.
+- Polished 3D CGI style.
+
+Use the supplied official PALAPA logo and approved character reference image.
+
+Do not redesign the character into a different person.
+
+Maintain consistent:
+
+- Face.
+- Hairstyle.
+- Helmet.
+- Safety glasses.
+- Uniform.
+- Body proportions.
+- Color scheme.
+- Logo placement.
+
+Create or reuse suitable assets for:
+
+- Main avatar.
+- Welcome pose.
+- Listening pose.
+- Thinking pose.
+- Explaining pose.
+- Success pose.
+- Error or concerned pose.
+
+---
+
+8. FLOATING MR. PALAPA WIDGET
+
+Mr. Palapa must be accessible on all public website pages.
+
+Desktop
+
+- Floating assistant button at bottom-right.
+- Character avatar clearly visible.
+- Subtle cyan glow or visual highlight.
+- Small welcome indicator when appropriate.
+- Click to open the chat panel.
+- Click again or use close control to minimize.
+
+The chat panel should open above the floating button.
+
+Mobile
+
+- Floating assistant button at bottom-right.
+- Appropriate size and safe screen margins.
+- Must not obstruct essential website navigation or page controls.
+- Chat panel should adapt to the available mobile screen.
+- Use a mobile-friendly full-height or near-full-height layout when appropriate.
+- Keep message input accessible when the mobile keyboard opens.
+
+Initial welcome message
+
+Display this message when the visitor opens Mr. Palapa for the first time:
+
+"Hello! I'm Mr. Palapa, VALNUSA's AI Assistant.
+
+I can help you explore our industrial maintenance and reliability solutions, find relevant products, understand technical topics, and connect with our team."
+
+The initial welcome animation should happen only on the first opening of a new visitor session. Do not replay the full welcome animation every time the panel is reopened.
+
+---
+
+9. FIVE MANDATORY QUICK ACTIONS
+
+Immediately below the welcome message, display five prominent interactive quick-action cards.
+
+These five options are mandatory and must be visible in the initial chat experience.
+
+1. Ask Mr. Palapa
+
+Purpose:
+General questions about industrial engineering, maintenance, reliability, industrial operations, and related topics.
+
+2. Find Products
+
+Purpose:
+Search the actual VALNUSA product catalog, explore product categories, and access available product details.
+
+3. Explore Solutions
+
+Purpose:
+Help visitors understand VALNUSA's industrial maintenance and reliability solutions.
+
+4. Technical Assistant
+
+Purpose:
+Provide technical and engineering guidance, explain industrial concepts, and assist with technical questions.
+
+5. Contact VALNUSA
+
+Purpose:
+Help visitors contact the company, submit inquiries, or initiate an RFQ process.
+
+Interaction requirements
+
+Each action must be:
+
+- An individual clickable card.
+- Supported by an appropriate icon.
+- Clearly titled.
+- Accompanied by a short description.
+- Visually distinct.
+- Equipped with hover, focus, and active states.
+- Connected to its actual corresponding workflow.
+
+Do not make these cards decorative or non-functional.
+
+On desktop, use a clean and compact grid layout.
+
+On mobile, use a responsive layout that remains easy to read and tap.
+
+If the available screen height is limited, allow scrolling while ensuring the five options remain immediately accessible.
+
+---
+
+10. CHAT INTERACTION AND USER EXPERIENCE
+
+Use this interaction sequence:
+
+1. Welcome Message.
+2. Five Quick Actions.
+3. Conversation.
+4. Message Input.
+5. Footer: Powered by VALNUSA.
+
+Implement:
+
+- Text input.
+- Send button.
+- Enter-to-send behavior where appropriate.
+- Conversation history within the active session.
+- User and assistant message styling.
+- Typing or processing indicator.
+- Loading state.
+- Error state.
+- Retry action.
+- Clear conversation.
+- Close and reopen.
+- Scroll-to-latest behavior.
+- Appropriate empty state.
+
+Quick actions should insert or initiate their respective workflows.
+
+The visitor must also be able to enter a custom question at any time.
+
+Do not display fake AI responses when the backend is unavailable.
+
+If the assistant service cannot be reached, display a clear and friendly connection error and provide a retry option.
+
+---
+
+11. MR. PALAPA ANIMATION SYSTEM
+
+Use the approved Mr. Palapa character assets to create a consistent and lightweight animation experience.
+
+Idle
+
+- Gentle breathing.
+- Natural blinking.
+- Subtle head movement.
+- Friendly expression.
+- Very subtle cyan visual highlight.
+
+Welcome
+
+- Friendly smile.
+- Hand wave if the character asset supports it.
+- Small nod.
+- Run only on the first chat opening of the session.
+
+Listening
+
+- Attentive expression.
+- Natural eye contact.
+- Subtle head movement.
+
+Thinking
+
+- Thoughtful expression.
+- Slight head tilt.
+- Hand-to-chin pose if available.
+- Show a processing indicator.
+
+Speaking
+
+- Subtle gesture.
+- Appropriate expression.
+- Mouth movement only if supported by suitable assets or animation technology.
+
+Do not simulate inaccurate lip-sync.
+
+Explaining
+
+- Use an explaining pose.
+- Present relevant technical information.
+- Show technical diagrams or illustrations only when relevant and available.
+
+Success
+
+- Friendly smile.
+- Thumbs-up or confirming gesture.
+
+Error
+
+- Friendly concerned expression.
+- Display clear error information.
+- Provide retry or recovery guidance.
+
+Technical implementation
+
+Prefer:
+
+- Existing Motion or Framer Motion if already available.
+- CSS animations for simple movements.
+- Existing character animation assets.
+- Lottie or Rive only if technically justified.
+- Sprite or image sequences when suitable.
+
+Avoid unnecessary heavy dependencies.
+
+Respect accessibility preferences, including reduced-motion settings.
+
+Animations must not negatively affect performance, accessibility, or mobile usability.
+
+---
+
+12. MR. PALAPA AND PALAPA ARCHITECTURE
+
+Respect the following architecture.
+
+VALNUSA
+
+- Corporate website.
+- Cloud and server infrastructure.
+- Backend integration.
+- API gateway or proxy.
+- Edge connectivity where applicable.
+- Cybersecurity.
+- Data management.
+
+PALAPA
+
+- Industrial Intelligence Platform.
+- Industrial data.
+- Asset monitoring.
+- Analytics and intelligence.
+- Industrial knowledge.
+
+Mr. Palapa
+
+- AI Agent.
+- User interaction layer.
+- Industrial assistant.
+- Technical and knowledge assistance.
+
+PALAPA Mobile App
+
+- Separate customer-facing mobile application.
+
+Do not merge the complete PALAPA Mobile App into the VALNUSA corporate website.
+
+The website should integrate only the public-facing Mr. Palapa assistant experience.
+
+---
+
+13. API AND BACKEND INTEGRATION
+
+Inspect the actual Mr.-Palapa repository and its API documentation before implementing the integration.
+
+Expected integration endpoints include:
+
+- POST "/api/palapa/chat"
+- GET "/api/palapa/health"
+
+These are expected endpoint references, not permission to invent their request or response schemas.
+
+Verify:
+
+- Actual endpoint paths.
+- HTTP methods.
+- Authentication requirements.
+- Request payload.
+- Response payload.
+- Error handling.
+- Streaming support, if available.
+- Conversation/session handling.
+- Relevant context and tenant boundaries.
+
+Use the actual documented API contract.
+
+Security architecture
+
+The browser frontend must not directly expose private service credentials.
+
+Use the VALNUSA backend as a secure proxy or integration layer to communicate with the trusted PALAPA service.
+
+Keep all sensitive credentials server-side, including:
+
+- "PALAPA_SERVICE_API_KEY"
+- "VALNUSA_AUTH_SECRET"
+
+If the documented implementation requires:
+
+- "X-Palapa-Service-Key"
+- Signed JWT using HS256
+
+implement these only on the server side according to the actual API documentation.
+
+Never expose private keys, authentication secrets, or privileged service credentials in:
+
+- Frontend source code.
+- Browser JavaScript.
+- Public environment variables.
+- Client-side network requests.
+
+Preserve authentication, authorization, and tenant boundaries.
+
+Do not pass unauthorized enterprise or customer information into assistant conversations.
+
+If the backend integration is not yet configured, implement a clean integration layer and a clear unavailable state rather than fabricating a working AI connection.
+
+---
+
+14. MR. PALAPA KNOWLEDGE AND RESPONSE GOVERNANCE
+
+Mr. Palapa must distinguish between:
+
+1. Verified VALNUSA company information.
+2. Actual VALNUSA products and catalog information.
+3. Verified VALNUSA solutions and services.
+4. General industrial engineering knowledge.
+5. Information that requires confirmation from the VALNUSA team.
+
+Never invent:
+
+- Product availability.
+- Product pricing.
+- Technical specifications.
+- Manufacturers or brands.
+- Authorized distributor status.
+- Certifications.
+- Partnerships.
+- Customer references.
+- Project experience.
+- Company capabilities.
+- Service commitments.
+
+If information is unavailable, explain the limitation clearly and guide the visitor to the relevant product page, inquiry form, RFQ, or VALNUSA team.
+
+Technical guidance must be responsible and appropriately qualified.
+
+Do not present uncertain technical recommendations as confirmed engineering instructions.
+
+---
+
+15. PRODUCT, SOLUTION, AND INQUIRY JOURNEYS
+
+Ensure the following workflows are functional.
+
+Find Products
+
+Visitor → Find Products → Product Category → Product Search → Product Details → Inquiry/RFQ.
+
+Use the real product catalog.
+
+Explore Solutions
+
+Visitor → Explore Solutions → Solution Category → Solution Details → Related Products/Services → Contact.
+
+Use the actual website content.
+
+Technical Assistant
+
+Visitor → Technical Assistant → Technical Question → Mr. Palapa Response → Relevant Knowledge or Website Content → Contact if needed.
+
+Contact VALNUSA
+
+Visitor → Contact VALNUSA → Inquiry or RFQ → Form Submission → Confirmation.
+
+Ensure form submissions use the existing backend functionality where available.
+
+Do not show a successful submission message until the backend confirms success.
+
+---
+
+16. TECHNICAL IMPLEMENTATION REQUIREMENTS
+
+First inspect the actual project stack and existing architecture.
+
+Preserve compatible technologies and existing working infrastructure.
+
+The implementation should maintain:
+
+- React and TypeScript compatibility where already used.
+- Existing routing architecture where appropriate.
+- Existing backend services.
+- Existing Supabase integration.
+- Existing API contracts.
+- Existing authentication mechanisms.
+- Existing data models where appropriate.
+
+Do not unnecessarily rewrite the entire backend.
+
+Frontend quality
+
+Implement:
+
+- Responsive design.
+- Reusable components.
+- Consistent spacing and typography.
+- Accessible controls.
+- Semantic page structure.
+- Appropriate loading states.
+- Error handling.
+- Optimized images.
+- Lazy loading where useful.
+- Good performance.
+- Clean component organization.
+
+Code quality
+
+- Avoid duplicated components.
+- Avoid unnecessary dependencies.
+- Avoid hardcoded fake business data.
+- Avoid dead buttons.
+- Avoid decorative controls that do nothing.
+- Avoid broken navigation.
+- Avoid placeholder interactions presented as complete features.
+- Keep environment variables secure.
+- Maintain clear separation between frontend, backend, and external assistant services.
+
+---
+
+17. RESPONSIVE DESIGN
+
+Design and test the website across:
+
+Desktop
+
+- Large desktop screens.
+- Standard laptop screens.
+
+Tablet
+
+- Portrait and landscape layouts.
+
+Mobile
+
+- Android and iPhone screen sizes.
+- Compact screens.
+- Different viewport heights.
+- Mobile keyboard interactions.
+
+The mobile version must be deliberately designed, not simply a compressed desktop layout.
+
+Pay special attention to:
+
+- Header.
+- Navigation.
+- Hero section.
+- Product cards.
+- Solution cards.
+- Contact forms.
+- Mr. Palapa floating button.
+- Mr. Palapa chat panel.
+- Quick actions.
+
+---
+
+18. CONTENT AND VISUAL ASSET RULES
+
+Use actual company content and verified assets wherever available.
+
+For imagery:
+
+- Use high-quality industrial photography.
+- Prefer real industrial equipment and operational environments.
+- Use appropriate visual references for maintenance, reliability, engineering, and condition monitoring.
+- Maintain a consistent visual style.
+
+Do not use fabricated customer logos or project photographs as actual references.
+
+Do not present sample catalog entries as real products.
+
+Do not create false company credentials.
+
+If actual information is missing:
+
+- Use a neutral visual placeholder.
+- Mark unpublished content appropriately.
+- Keep the CMS structure ready for verified content.
+
+All generated copy must remain professional, specific, and consistent with VALNUSA's positioning.
+
+Avoid:
+
+- Generic marketing expressions.
+- Empty superlatives.
+- Repetitive statements.
+- Unsupported performance claims.
+- Excessive buzzwords.
+
+---
+
+19. IMPLEMENTATION WORKFLOW
+
+Execute the project in the following phases.
+
+Phase 1 — Repository Audit
+
+Inspect both repositories.
+
+Produce a concise report covering:
+
+- Existing architecture.
+- Existing pages and routes.
+- Existing reusable components.
+- Existing backend services.
+- Database and API structure.
+- Existing Mr. Palapa assets and components.
+- Integration requirements.
+- Potential risks.
+
+Do not modify the existing architecture before understanding it.
+
+Phase 2 — Design System
+
+Create:
+
+- Color palette.
+- Typography system.
+- Spacing system.
+- Button system.
+- Card system.
+- Icon system.
+- Header and navigation.
+- Responsive rules.
+- Interaction states.
+
+Phase 3 — Website Design
+
+Create the new:
+
+- Desktop homepage.
+- Mobile homepage.
+- Header.
+- Main navigation.
+- Resources submenu.
+- Page templates.
+- Footer.
+- Product and solution layouts.
+
+Phase 4 — Mr. Palapa Design
+
+Create:
+
+- Floating avatar.
+- Chat panel.
+- Welcome experience.
+- Five quick-action cards.
+- Conversation interface.
+- Mobile chat interface.
+- Animation states.
+
+Phase 5 — Frontend Implementation
+
+Implement the approved design in the VALNUSA repository.
+
+Preserve existing useful backend and business logic.
+
+Phase 6 — Backend and AI Integration
+
+Implement the secure server-side connection between VALNUSA and the actual Mr. Palapa API.
+
+Verify the API contract and security requirements.
+
+Phase 7 — Functional Testing
+
+Test:
+
+- All navigation links.
+- All page routes.
+- Resources submenu.
+- Product catalog.
+- Product detail pages.
+- Solutions.
+- Services.
+- Inquiry forms.
+- RFQ submission.
+- Mr. Palapa open and close.
+- Five quick actions.
+- Custom chat input.
+- Chat loading and error states.
+- Backend connectivity.
+- Mobile responsiveness.
+- Accessibility.
+- Security boundaries.
+
+Phase 8 — Final Optimization
+
+Optimize:
+
+- Loading performance.
+- Responsive behavior.
+- Image delivery.
+- Animation performance.
+- Accessibility.
+- Code maintainability.
+- User experience.
+
+---
+
+20. ACCEPTANCE CRITERIA
+
+The project is considered complete only when all of the following conditions are met:
+
+1. The VALNUSA website has a substantially new frontend design.
+2. The website no longer resembles the old GitHub layout.
+3. The official VALNUSA brand identity is consistently applied.
+4. The corporate descriptor is exactly "Industrial Maintenance & Reliability Solutions".
+5. The tagline is exactly "Powered by Excellence."
+6. Main navigation follows the nine-item approved structure.
+7. Technologies, Insights, and Case Studies are inside Resources.
+8. Desktop and mobile layouts are professionally implemented.
+9. Product, solution, service, industry, project, and resource journeys work.
+10. Existing useful backend functionality remains operational.
+11. Mr. Palapa is integrated as the website's floating AI assistant.
+12. Mr. Palapa's approved character design is preserved.
+13. All five mandatory quick actions are visible and functional.
+14. Chat interaction works with the actual backend integration.
+15. API credentials remain server-side.
+16. No fabricated company information is presented as fact.
+17. No important button or navigation item is merely decorative.
+18. Loading, error, retry, and unavailable states are handled properly.
+19. The website works well on mobile devices.
+20. The implementation is maintainable and ready for future development.
+
+---
+
+21. FINAL INSTRUCTION
+
+Think like a digital product architect, not just a website generator.
+
+The goal is to create a new VALNUSA corporate digital experience that combines:
+
+- Industrial corporate credibility.
+- Engineering and maintenance expertise.
+- Product and solution discovery.
+- Clear commercial inquiry journeys.
+- Intelligent assistance through Mr. Palapa.
+- A scalable digital foundation.
+
+Do not rush directly into coding without inspecting both repositories.
+
+Do not blindly preserve the old website's visual design.
+
+Do not invent technical capabilities or company credentials.
+
+Do not expose private credentials.
+
+Do not merge the separate PALAPA application into the corporate website.
+
+Build the new frontend around the approved brand identity, navigation, and user experience while preserving the useful existing technical foundation.
+
+The final experience must communicate one clear identity:
+
+VALNUSA
+Industrial Maintenance & Reliability Solutions
+Powered by Excellence.

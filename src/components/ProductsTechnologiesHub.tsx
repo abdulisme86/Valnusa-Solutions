@@ -370,6 +370,78 @@ export const ProductsTechnologiesHub: React.FC<ProductsTechnologiesHubProps> = (
               })}
             </div>
           </section>
+
+          {/* Brands & Principals Coverage Architecture (Transparent Portfolio Directory) */}
+          <section className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#101E3A] dark:text-white">
+                  {isId
+                    ? 'Cakupan Merek & Prinsipal Peralatan Industri'
+                    : 'Equipment Disciplines & Principal Coverage'}
+                </h2>
+                <p className="mt-1 text-xs text-[#526477] dark:text-slate-300 max-w-3xl leading-relaxed">
+                  {isId
+                    ? 'VALNUSA bekerja lintas standar internasional (API, ASME, ISO, IEC, ISA) untuk mendukung pengadaan, keandalan, dan integrasi sistem tanpa mengunci pelanggan pada satu vendor.'
+                    : 'VALNUSA specifies and supports equipment across international engineering standards (API, ASME, ISO, IEC, ISA) with vendor-neutral reliability and system integration support.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('contact')}
+                className="text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline whitespace-nowrap shrink-0"
+              >
+                {isId ? 'Konfirmasi Prinsipal Resmi ->' : 'Request Principal Confirmation ->'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+              {[
+                {
+                  domain: isId ? 'Rotating Equipment' : 'Rotating Equipment',
+                  scope: isId
+                    ? 'Pompa sentrifugal/multistage, kompresor, blower, dan sistem penyegelan mekanis'
+                    : 'Centrifugal & multistage pumps, compressors, blowers, and mechanical seals',
+                },
+                {
+                  domain: isId ? 'Valves & Pressure Protection' : 'Valves & Pressure Protection',
+                  scope: isId
+                    ? 'Control valve, isolation valve, aktuator pneumatik/elektrik, dan PSV'
+                    : 'Control valves, isolation valves, pneumatic/electric actuators, and PSVs',
+                },
+                {
+                  domain: isId ? 'Condition Monitoring & IIoT' : 'Condition Monitoring & IIoT',
+                  scope: isId
+                    ? 'Sensor vibrasi nirkabel/kabel, termografi, analisis oli, dan gateway edge'
+                    : 'Wired/wireless vibration sensors, thermography, oil sensors, and edge gateways',
+                },
+                {
+                  domain: isId ? 'Thermal, Filtration & Skid' : 'Thermal, Filtration & Skid',
+                  scope: isId
+                    ? 'Shell-and-tube / plate heat exchanger, sistem filtrasi, dan paket skid teruji'
+                    : 'Shell-and-tube / plate heat exchangers, filtration, and engineered skid packages',
+                },
+              ].map((item) => (
+                <div
+                  key={item.domain}
+                  className="p-4 rounded-lg bg-[#F6F9FC] dark:bg-slate-950 border border-[#DCE4EE] dark:border-slate-800 space-y-1.5"
+                >
+                  <div className="font-display font-semibold text-[#101E3A] dark:text-white">
+                    {item.domain}
+                  </div>
+                  <p className="text-[#526477] dark:text-slate-400 leading-relaxed">
+                    {item.scope}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-[11px] text-[#526477] dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-3">
+              {isId
+                ? 'Catatan Transparansi: Daftar merek dan surat penunjukan prinsipal spesifik diberikan sesuai ruang lingkup proyek dan otorisasi komersial terverifikasi — hubungi VALNUSA untuk konfirmasi ketersediaan merek tertentu.'
+                : 'Transparency Note: Specific OEM authorizations and regional brand representation vary by project scope and territory — contact VALNUSA to verify authorized principal coverage for your facility.'}
+            </p>
+          </section>
         </div>
       )}
 

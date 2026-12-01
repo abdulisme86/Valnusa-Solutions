@@ -280,6 +280,9 @@ export async function fetchUserSessions(uid: string): Promise<AdvisorySession[]>
         accessTier: (data.accessTier as AccessTier) || 'external',
         messageCount: Number(data.messageCount || 0),
         lastMessagePreview: String(data.lastMessagePreview || ''),
+        orgId: typeof data.orgId === 'string' && data.orgId ? data.orgId : undefined,
+        plantId: typeof data.plantId === 'string' && data.plantId ? data.plantId : undefined,
+        assetId: typeof data.assetId === 'string' && data.assetId ? data.assetId : undefined,
         createdAtMs: toMs(data.createdAt),
         updatedAtMs: toMs(data.updatedAt),
       };
@@ -299,10 +302,13 @@ export async function createAdvisorySession(params: {
   language: LanguagePreference;
   accessTier: AccessTier;
   lastMessagePreview: string;
+  orgId?: string;
+  plantId?: string;
+  assetId?: string;
 }): Promise<void> {
   const path = `sessions/${params.sessionId}`;
   try {
-    await setDoc(doc(db, 'sessions', params.sessionId), {
+    const payload: Record<string, unknown> = {
       ownerId: params.ownerId,
       title: clampText(params.title, 180, 'Advisory Consultation'),
       mode: params.mode,
@@ -313,7 +319,11 @@ export async function createAdvisorySession(params: {
       lastMessagePreview: clampText(params.lastMessagePreview, 300, ''),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (params.orgId) payload.orgId = clampText(params.orgId, 128);
+    if (params.plantId) payload.plantId = clampText(params.plantId, 128);
+    if (params.assetId) payload.assetId = clampText(params.assetId, 128);
+    await setDoc(doc(db, 'sessions', params.sessionId), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -436,6 +446,9 @@ export async function fetchUserAssessments(uid: string): Promise<EngineeringAsse
         summaryMetric: String(data.summaryMetric || ''),
         inputs: (data.inputs as Record<string, number | string>) || {},
         outputs: (data.outputs as Record<string, number | string>) || {},
+        orgId: typeof data.orgId === 'string' && data.orgId ? data.orgId : undefined,
+        plantId: typeof data.plantId === 'string' && data.plantId ? data.plantId : undefined,
+        assetId: typeof data.assetId === 'string' && data.assetId ? data.assetId : undefined,
         createdAtMs: toMs(data.createdAt),
         updatedAtMs: toMs(data.updatedAt),
       };
@@ -455,10 +468,13 @@ export async function saveEngineeringAssessment(params: {
   summaryMetric: string;
   inputs: Record<string, number | string>;
   outputs: Record<string, number | string>;
+  orgId?: string;
+  plantId?: string;
+  assetId?: string;
 }): Promise<void> {
   const path = `assessments/${params.assessmentId}`;
   try {
-    await setDoc(doc(db, 'assessments', params.assessmentId), {
+    const payload: Record<string, unknown> = {
       ownerId: params.ownerId,
       title: clampText(params.title, 180, 'Engineering Assessment'),
       type: params.type,
@@ -468,7 +484,11 @@ export async function saveEngineeringAssessment(params: {
       outputs: params.outputs,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (params.orgId) payload.orgId = clampText(params.orgId, 128);
+    if (params.plantId) payload.plantId = clampText(params.plantId, 128);
+    if (params.assetId) payload.assetId = clampText(params.assetId, 128);
+    await setDoc(doc(db, 'assessments', params.assessmentId), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -508,6 +528,9 @@ export async function fetchUserReports(uid: string): Promise<FormalReportRecord[
             : data.deliveryStatus === 'pdf_ready'
             ? 'pdf_ready'
             : 'draft',
+        orgId: typeof data.orgId === 'string' && data.orgId ? data.orgId : undefined,
+        plantId: typeof data.plantId === 'string' && data.plantId ? data.plantId : undefined,
+        assetId: typeof data.assetId === 'string' && data.assetId ? data.assetId : undefined,
         createdAtMs: toMs(data.createdAt),
         updatedAtMs: toMs(data.updatedAt),
       };
@@ -530,10 +553,13 @@ export async function saveFormalReportRecord(params: {
   documentStatus: string;
   executiveSummary: string;
   deliveryStatus: 'pdf_ready' | 'emailed' | 'draft';
+  orgId?: string;
+  plantId?: string;
+  assetId?: string;
 }): Promise<void> {
   const path = `reports/${params.reportId}`;
   try {
-    await setDoc(doc(db, 'reports', params.reportId), {
+    const payload: Record<string, unknown> = {
       ownerId: params.ownerId,
       reportNumber: clampText(params.reportNumber, 64, 'VNS-RPT'),
       title: clampText(params.title, 180, 'Advisory Report'),
@@ -546,7 +572,11 @@ export async function saveFormalReportRecord(params: {
       deliveryStatus: params.deliveryStatus,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (params.orgId) payload.orgId = clampText(params.orgId, 128);
+    if (params.plantId) payload.plantId = clampText(params.plantId, 128);
+    if (params.assetId) payload.assetId = clampText(params.assetId, 128);
+    await setDoc(doc(db, 'reports', params.reportId), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }

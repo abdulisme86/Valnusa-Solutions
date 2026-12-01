@@ -6,13 +6,16 @@ export type OutputFormat = 'standard' | 'whatsapp';
 export type WorkspaceTab =
   | 'home'
   | 'about'
-  | 'services'
-  | 'service-detail'
   | 'solutions'
   | 'products'
+  | 'services'
+  | 'service-detail'
   | 'industries'
+  | 'projects'
+  | 'resources'
   | 'technologies'
   | 'insights'
+  | 'case-studies'
   | 'contact'
   | 'workspace'
   | 'digital-workspace'
@@ -23,6 +26,10 @@ export type WorkspaceTab =
 
 export type WorkspaceSectionId =
   | 'dashboard'
+  | 'organizations'
+  | 'plants'
+  | 'assets'
+  | 'operational-data'
   | 'consultations'
   | 'history'
   | 'projects'
@@ -368,6 +375,9 @@ export interface AdvisorySession {
   accessTier: AccessTier;
   messageCount: number;
   lastMessagePreview: string;
+  orgId?: string;
+  plantId?: string;
+  assetId?: string;
   createdAtMs: number;
   updatedAtMs: number;
 }
@@ -562,6 +572,9 @@ export interface EngineeringAssessment {
   summaryMetric: string;
   inputs: Record<string, number | string>;
   outputs: Record<string, number | string>;
+  orgId?: string;
+  plantId?: string;
+  assetId?: string;
   createdAtMs: number;
   updatedAtMs: number;
 }
@@ -618,6 +631,163 @@ export interface FormalReportRecord {
   documentStatus: string;
   executiveSummary: string;
   deliveryStatus: 'pdf_ready' | 'emailed' | 'draft';
+  orgId?: string;
+  plantId?: string;
+  assetId?: string;
   createdAtMs: number;
   updatedAtMs: number;
 }
+
+// --- Enterprise VALNUSA + PALAPA MVP Domain Models ---
+
+export type EnterpriseRole =
+  | 'org_admin'
+  | 'plant_manager'
+  | 'engineer'
+  | 'operator'
+  | 'viewer';
+
+export type DocumentAccessLevel =
+  | 'org_all'
+  | 'engineering_plus'
+  | 'restricted_confidential';
+
+export type ConfidentialAiPolicy = 'redact_restricted' | 'block_all_external';
+
+export interface OrganizationRecord {
+  id: string;
+  orgId: string;
+  name: string;
+  code: string;
+  industry: string;
+  country: string;
+  ownerUid: string;
+  memberUids: string[];
+  isDemo: boolean;
+  aiExternalTransferAllowed: boolean;
+  confidentialAiPolicy: ConfidentialAiPolicy;
+  status: 'active' | 'suspended';
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface UserRoleRecord {
+  id: string;
+  orgId: string;
+  uid: string;
+  displayLabel: string;
+  role: EnterpriseRole;
+  status: 'active' | 'revoked';
+  grantedBy: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface PlantFacilityRecord {
+  id: string;
+  orgId: string;
+  memberUids: string[];
+  code: string;
+  name: string;
+  location: string;
+  sector: string;
+  operatingStatus: 'operational' | 'turnaround' | 'commissioning' | 'standby';
+  description: string;
+  isDemo: boolean;
+  createdBy: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface IndustrialAssetRecord {
+  id: string;
+  orgId: string;
+  plantId: string;
+  memberUids: string[];
+  assetTag: string;
+  name: string;
+  category: string;
+  equipmentType: string;
+  manufacturerModel: string;
+  criticality: 'critical' | 'essential' | 'standard';
+  conditionStatus: 'normal' | 'attention' | 'warning' | 'offline';
+  designSpecs: Record<string, string | number>;
+  serviceMedium: string;
+  notes: string;
+  isDemo: boolean;
+  createdBy: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface OperationalRecordItem {
+  id: string;
+  orgId: string;
+  plantId: string;
+  assetId: string;
+  memberUids: string[];
+  recordType: 'inspection_log' | 'operating_reading' | 'maintenance_event' | 'process_note';
+  sourceLabel: 'sample_simulated' | 'manual_field_entry';
+  isSimulated: boolean;
+  observedAt: string;
+  summary: string;
+  metrics: Record<string, string | number>;
+  severity: 'normal' | 'attention' | 'warning';
+  recordedBy: string;
+  createdAtMs: number;
+}
+
+export interface TechnicalDocumentRecord {
+  id: string;
+  orgId: string;
+  plantId?: string;
+  assetId?: string;
+  memberUids: string[];
+  title: string;
+  docType: 'datasheet' | 'sop' | 'rca_summary' | 'inspection_report' | 'commercial_restricted';
+  accessLevel: DocumentAccessLevel;
+  aiShareable: boolean;
+  summary: string;
+  isDemo: boolean;
+  createdBy: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  orgId: string;
+  actorUid: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  outcome: 'allowed' | 'denied' | 'redacted';
+  details: string;
+  createdAtMs: number;
+}
+
+export interface EnterpriseActiveSelection {
+  organizationId: string | null;
+  plantId: string | null;
+  assetId: string | null;
+}
+
+export interface EnterpriseOverviewPayload {
+  organization: OrganizationRecord;
+  membership: UserRoleRecord;
+  plants: PlantFacilityRecord[];
+  assets: IndustrialAssetRecord[];
+  operationalRecords: OperationalRecordItem[];
+  documents: TechnicalDocumentRecord[];
+  blockedRestrictedDocCount: number;
+}
+
+export interface MrPalapaPanelTarget {
+  isOpen: boolean;
+  organizationId?: string | null;
+  plantId?: string | null;
+  assetId?: string | null;
+  promptSeed?: string;
+  contextTitle?: string;
+}
+

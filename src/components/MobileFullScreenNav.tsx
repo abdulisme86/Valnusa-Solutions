@@ -697,7 +697,47 @@ export const MobileFullScreenNav: React.FC<MobileFullScreenNavProps> = ({
                         }
                         className="w-full text-left block px-3 py-2.5 min-h-[44px] rounded-lg text-sm font-medium text-[#1686C8] dark:text-[#38BDF8] hover:bg-[#EAF4FB]/60 dark:hover:bg-slate-900"
                       >
-                        Dashboard
+                        {isId ? 'Dashboard Enterprise' : 'Enterprise Dashboard'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onNavigateTab('digital-workspace', { workspaceSection: 'organizations' })
+                        }
+                        className="w-full text-left block px-3 py-2 min-h-[44px] rounded-lg text-[13px] font-medium text-[#526477] dark:text-slate-300 hover:bg-[#EAF4FB]/60 dark:hover:bg-slate-900 hover:text-[#101E3A] dark:hover:text-white"
+                      >
+                        {isId ? 'Organisasi & Klien' : 'Organization / Customer'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onNavigateTab('digital-workspace', { workspaceSection: 'plants' })
+                        }
+                        className="w-full text-left block px-3 py-2 min-h-[44px] rounded-lg text-[13px] font-medium text-[#526477] dark:text-slate-300 hover:bg-[#EAF4FB]/60 dark:hover:bg-slate-900 hover:text-[#101E3A] dark:hover:text-white"
+                      >
+                        {isId ? 'Pabrik & Fasilitas' : 'Plant / Facility'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onNavigateTab('digital-workspace', { workspaceSection: 'assets' })
+                        }
+                        className="w-full text-left block px-3 py-2 min-h-[44px] rounded-lg text-[13px] font-medium text-[#526477] dark:text-slate-300 hover:bg-[#EAF4FB]/60 dark:hover:bg-slate-900 hover:text-[#101E3A] dark:hover:text-white"
+                      >
+                        {isId ? 'Register Aset Industri' : 'Asset Register'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onNavigateTab('digital-workspace', { workspaceSection: 'operational-data' })
+                        }
+                        className="w-full text-left block px-3 py-2 min-h-[44px] rounded-lg text-[13px] font-medium text-[#526477] dark:text-slate-300 hover:bg-[#EAF4FB]/60 dark:hover:bg-slate-900 hover:text-[#101E3A] dark:hover:text-white"
+                      >
+                        {isId ? 'Data Operasional & Dokumen' : 'Operational Data & Docs'}
                       </button>
 
                       {/* Calculators with 7 sub-calculators */}

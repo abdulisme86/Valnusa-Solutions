@@ -96,15 +96,15 @@ export const AboutUsView: React.FC<SharedActions> = ({
             VALNUSA · VALUES OF NUSANTARA · POWERED BY EXCELLENCE
           </div>
           <h1 className="mt-2 font-display text-2xl sm:text-4xl font-bold tracking-tight text-balance">
-            Industrial Technology &amp; Engineering Solutions
+            Industrial Maintenance &amp; Reliability Solutions
           </h1>
           <p className="mt-2 text-base sm:text-lg font-medium text-[#75D3F5]">
-            Integrated Intelligence for Industrial Excellence
+            Powered by Excellence.
           </p>
           <p className="mt-4 text-sm text-slate-200 leading-relaxed max-w-3xl">
             {isId
-              ? 'VALNUSA (Values of Nusantara) adalah platform teknologi industri dan konsultasi rekayasa terpadu yang menghubungkan keahlian teknik mekanikal & proses, strategi keandalan aset, transformasi digital IIoT, serta analisis kelayakan bisnis bagi insinyur dan pimpinan industri.'
-              : 'VALNUSA (Values of Nusantara) is an integrated industrial technology and engineering advisory platform uniting mechanical, electrical, instrumentation, and process intelligence with asset reliability, IIoT digitalization, and commercial feasibility.'}
+              ? 'VALNUSA (Values of Nusantara) adalah perusahaan solusi pemeliharaan dan keandalan industri yang berfokus pada peningkatan keandalan peralatan, kinerja pemeliharaan, integritas aset, pemantauan kondisi berbasis IIoT, serta layanan rekayasa lintas disiplin.'
+              : 'VALNUSA (Values of Nusantara) is an industrial maintenance and reliability solutions company focused on improving equipment reliability, maintenance performance, asset integrity, IIoT condition monitoring, and cross-discipline engineering execution.'}
           </p>
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
@@ -1174,7 +1174,7 @@ export const ContactUsView: React.FC<SharedActions> = ({
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
   const [industry, setIndustry] = useState<string>(INDUSTRY_VERTICALS[0]);
-  const [topic, setTopic] = useState('Engineering & Industrial Technology Inquiry');
+  const [topic, setTopic] = useState('Industrial Maintenance & Reliability Inquiry');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);

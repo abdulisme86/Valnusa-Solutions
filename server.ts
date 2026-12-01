@@ -1,16 +1,37 @@
 import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import fs from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GoogleGenAI, ThinkingLevel, Type, type Content, type Part } from '@google/genai';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import nodemailer from 'nodemailer';
+import {
+  buildAuthorizedPalapaEnterpriseEnvelope,
+  createEnterpriseAsset,
+  createEnterpriseOrganization,
+  createEnterprisePlant,
+  createManualOperationalRecord,
+  getAuthorizedAssetDetail,
+  getOrganizationOverview,
+  isSafeFirestoreId,
+  listOrganizationAuditLogs,
+  listUserOrganizations,
+  requireOrgMembership,
+  seedDemoWorkspace,
+} from './server/enterpriseContext.ts';
+import { fsGetDoc, fsRunQuery } from './server/firestoreRest.ts';
+import {
+  checkPalapaHealthAsync,
+  composePalapaReport,
+  parseUpstreamAiError,
+  sendPalapaChat,
+  streamPalapaAdvisory,
+  type PalapaContextType,
+} from './server/palapaClient.ts';
 import { renderValnusaPdfBuffer } from './server/reportPdf.ts';
 import {
-  buildReportComposerPrompt,
-  buildValnusaSystemInstruction,
   type AccessTier,
   type AdvisoryMode,
   type LanguagePreference,
@@ -45,15 +66,6 @@ const adminApp = firebaseProjectId
     : initializeApp({ projectId: firebaseProjectId })
   : null;
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
-
 const BOOTSTRAPPED_ADMIN_EMAIL = 'valnusa.solutions@gmail.com';
 
 function isAuthorizedInternalEmail(email: string | undefined): boolean {
@@ -82,6 +94,7 @@ interface VerifiedCaller {
   emailVerified: boolean;
   accessTier: AccessTier;
   isAdmin: boolean;
+  idToken: string | null;
 }
 
 async function resolveVerifiedCaller(req: Request): Promise<VerifiedCaller> {
@@ -94,6 +107,7 @@ async function resolveVerifiedCaller(req: Request): Promise<VerifiedCaller> {
       emailVerified: false,
       accessTier: 'external',
       isAdmin: false,
+      idToken: null,
     };
   }
 
@@ -106,6 +120,7 @@ async function resolveVerifiedCaller(req: Request): Promise<VerifiedCaller> {
       emailVerified: false,
       accessTier: 'external',
       isAdmin: false,
+      idToken: null,
     };
   }
 
@@ -123,6 +138,7 @@ async function resolveVerifiedCaller(req: Request): Promise<VerifiedCaller> {
       emailVerified,
       accessTier: internalAuthorized ? 'internal_verified' : 'external',
       isAdmin,
+      idToken: token,
     };
   } catch {
     return {
@@ -132,8 +148,24 @@ async function resolveVerifiedCaller(req: Request): Promise<VerifiedCaller> {
       emailVerified: false,
       accessTier: 'external',
       isAdmin: false,
+      idToken: null,
     };
   }
+}
+
+function requireVerifiedAuth(
+  caller: VerifiedCaller,
+  res: Response
+): caller is VerifiedCaller & { authenticated: true; uid: string; idToken: string } {
+  if (!caller.authenticated || !caller.uid || !caller.idToken) {
+    res.status(401).json({ error: 'Authentication required. Please sign in with Google.' });
+    return false;
+  }
+  if (!caller.emailVerified) {
+    res.status(403).json({ error: 'Verified email is required to access enterprise resources.' });
+    return false;
+  }
+  return true;
 }
 
 interface AttachmentPayload {
@@ -156,6 +188,9 @@ interface AdviseRequestBody {
   outputFormat?: OutputFormat;
   attachments?: AttachmentPayload[];
   calculationContext?: string;
+  organizationId?: string | null;
+  plantId?: string | null;
+  assetId?: string | null;
 }
 
 const VALID_MODES: AdvisoryMode[] = ['assistant', 'advisor', 'business', 'integrated'];
@@ -168,108 +203,382 @@ function sanitizeMimeType(mimeType: string): boolean {
   return ALLOWED_MIME_PREFIXES.some((prefix) => mimeType.startsWith(prefix));
 }
 
-function parseGeminiError(err: unknown): {
-  statusCode: number;
-  message: string;
-  isTransient: boolean;
-} {
-  const raw = err instanceof Error ? err.message : String(err || 'Upstream AI service error.');
-  let code =
-    typeof (err as { status?: unknown })?.status === 'number'
-      ? Number((err as { status?: unknown }).status)
-      : 500;
-  let innerMsg = raw;
-
-  // Unwrap single or double-nested JSON error strings from @google/genai
-  for (let depth = 0; depth < 2; depth++) {
-    const trimmed = innerMsg.trim();
-    if (!trimmed.startsWith('{')) break;
-    try {
-      const parsed = JSON.parse(trimmed) as {
-        error?: { code?: number; message?: string; status?: string };
-        code?: number;
-        message?: string;
-      };
-      const errObj = parsed.error || parsed;
-      if (typeof errObj.code === 'number') code = errObj.code;
-      if (typeof errObj.message === 'string' && errObj.message.trim()) {
-        innerMsg = errObj.message;
-      } else {
-        break;
-      }
-    } catch {
-      break;
-    }
-  }
-
-  const lower = innerMsg.toLowerCase();
-  if (code === 503 || lower.includes('high demand') || lower.includes('unavailable')) {
-    return {
-      statusCode: 503,
-      isTransient: true,
-      message:
-        'The AI advisory model is temporarily experiencing high demand (503 Service Unavailable). Please wait a few seconds and try again.',
-    };
-  }
-  if (code === 429 || lower.includes('resource_exhausted') || lower.includes('quota')) {
-    return {
-      statusCode: 429,
-      isTransient: true,
-      message:
-        'AI request rate or quota limit reached (429). Please wait a moment and try again, or verify your key quota in Settings > Secrets.',
-    };
-  }
-  if ((code === 400 || code === 403) && (lower.includes('api key') || lower.includes('permission_denied'))) {
-    return {
-      statusCode: code,
-      isTransient: false,
-      message:
-        'Gemini API key could not be authorized. Please check GEMINI_API_KEY in Settings > Secrets.',
-    };
-  }
-
-  return {
-    statusCode: code >= 400 && code < 600 ? code : 500,
-    isTransient: code >= 500 && code < 600,
-    message: innerMsg.slice(0, 500),
-  };
-}
-
-async function withGeminiRetry<T>(
-  operation: () => Promise<T>,
-  abortFlag?: { aborted: boolean }
-): Promise<T> {
-  const delaysMs = [900, 2200];
-  let lastErr: unknown;
-  for (let attempt = 0; attempt <= delaysMs.length; attempt++) {
-    if (abortFlag?.aborted) {
-      throw lastErr || new Error('Request cancelled.');
-    }
-    try {
-      return await operation();
-    } catch (err) {
-      lastErr = err;
-      const parsed = parseGeminiError(err);
-      if (!parsed.isTransient || attempt === delaysMs.length || abortFlag?.aborted) {
-        throw err;
-      }
-      await new Promise((resolve) => setTimeout(resolve, delaysMs[attempt]));
-    }
-  }
-  throw lastErr;
-}
-
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '16mb' }));
 
-  // Verify caller authorization tier via Firebase ID token
+  // Verify caller authorization tier via Firebase ID token (never return raw token)
   app.get('/api/auth/verify-tier', async (req: Request, res: Response) => {
     const caller = await resolveVerifiedCaller(req);
-    res.json(caller);
+    res.json({
+      authenticated: caller.authenticated,
+      uid: caller.uid,
+      email: caller.email,
+      emailVerified: caller.emailVerified,
+      accessTier: caller.accessTier,
+      isAdmin: caller.isAdmin,
+    });
   });
 
-  // Streaming VALNUSA Advisory endpoint
+  // PALAPA Intelligence API health / engine status
+  app.get('/api/palapa/health', async (_req: Request, res: Response) => {
+    const status = await checkPalapaHealthAsync();
+    res.json(status);
+  });
+
+  // --- ENTERPRISE CONTEXT API (Tenant-isolated, server-verified RBAC) ---
+
+  app.get('/api/enterprise/organizations', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    try {
+      const data = await listUserOrganizations(caller.idToken, {
+        uid: caller.uid,
+        email: caller.email,
+        emailVerified: caller.emailVerified,
+      });
+      res.json(data);
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to load organizations.' });
+    }
+  });
+
+  app.post('/api/enterprise/organizations', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    const body = (req.body || {}) as {
+      name?: string;
+      code?: string;
+      industry?: string;
+      country?: string;
+      aiExternalTransferAllowed?: boolean;
+    };
+    if (!body.name || !body.name.trim()) {
+      res.status(400).json({ error: 'Organization name is required.' });
+      return;
+    }
+    try {
+      const organization = await createEnterpriseOrganization(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        {
+          name: body.name,
+          code: body.code || 'ORG-01',
+          industry: body.industry || 'General Manufacturing',
+          country: body.country || 'Indonesia',
+          aiExternalTransferAllowed: body.aiExternalTransferAllowed,
+        }
+      );
+      res.status(201).json({ organization });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to create organization.' });
+    }
+  });
+
+  app.post('/api/enterprise/demo/seed', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    try {
+      const result = await seedDemoWorkspace(caller.idToken, {
+        uid: caller.uid,
+        email: caller.email,
+        emailVerified: caller.emailVerified,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      console.error('Demo seed error:', err);
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Failed to initialize demo workspace.' });
+    }
+  });
+
+  app.get('/api/enterprise/orgs/:orgId/overview', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    try {
+      const overview = await getOrganizationOverview(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        req.params.orgId
+      );
+      res.json(overview);
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Failed to load organization overview.' });
+    }
+  });
+
+  app.get('/api/enterprise/orgs/:orgId/plants', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    try {
+      await requireOrgMembership(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        req.params.orgId
+      );
+      const rows = await fsRunQuery(
+        caller.idToken,
+        'plants',
+        [
+          { field: 'orgId', op: 'EQUAL', value: req.params.orgId },
+          { field: 'memberUids', op: 'ARRAY_CONTAINS', value: caller.uid },
+        ],
+        50
+      );
+      res.json({ plants: rows.map((r) => ({ id: r.id, ...r.data })) });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to fetch plants.' });
+    }
+  });
+
+  app.post('/api/enterprise/orgs/:orgId/plants', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    const body = (req.body || {}) as {
+      code?: string;
+      name?: string;
+      location?: string;
+      sector?: string;
+      operatingStatus?: 'operational' | 'turnaround' | 'commissioning' | 'standby';
+      description?: string;
+    };
+    if (!body.name || !body.name.trim()) {
+      res.status(400).json({ error: 'Plant name is required.' });
+      return;
+    }
+    try {
+      const plant = await createEnterprisePlant(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        req.params.orgId,
+        {
+          code: body.code || 'PLT-01',
+          name: body.name,
+          location: body.location || 'Indonesia',
+          sector: body.sector || 'General Manufacturing',
+          operatingStatus: body.operatingStatus,
+          description: body.description,
+        }
+      );
+      res.status(201).json({ plant });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to create plant.' });
+    }
+  });
+
+  app.get('/api/enterprise/orgs/:orgId/plants/:plantId/assets', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    try {
+      await requireOrgMembership(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        req.params.orgId
+      );
+      if (!isSafeFirestoreId(req.params.plantId)) {
+        res.status(400).json({ error: 'Invalid plant identifier.' });
+        return;
+      }
+      const plantDoc = await fsGetDoc(caller.idToken, `plants/${req.params.plantId}`);
+      if (!plantDoc || plantDoc.data.orgId !== req.params.orgId) {
+        res.status(404).json({ error: 'Plant not found in authorized organization.' });
+        return;
+      }
+      const rows = await fsRunQuery(
+        caller.idToken,
+        'assets',
+        [
+          { field: 'orgId', op: 'EQUAL', value: req.params.orgId },
+          { field: 'plantId', op: 'EQUAL', value: req.params.plantId },
+          { field: 'memberUids', op: 'ARRAY_CONTAINS', value: caller.uid },
+        ],
+        100
+      );
+      res.json({ assets: rows.map((r) => ({ id: r.id, ...r.data })) });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to fetch assets.' });
+    }
+  });
+
+  app.post('/api/enterprise/orgs/:orgId/assets', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    const body = (req.body || {}) as {
+      plantId?: string;
+      assetTag?: string;
+      name?: string;
+      category?: string;
+      equipmentType?: string;
+      manufacturerModel?: string;
+      criticality?: 'critical' | 'essential' | 'standard';
+      conditionStatus?: 'normal' | 'attention' | 'warning' | 'offline';
+      serviceMedium?: string;
+      notes?: string;
+      designSpecs?: Record<string, string | number>;
+    };
+    if (!body.plantId || !body.assetTag?.trim() || !body.name?.trim()) {
+      res.status(400).json({ error: 'plantId, assetTag, and name are required.' });
+      return;
+    }
+    try {
+      const asset = await createEnterpriseAsset(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        req.params.orgId,
+        {
+          plantId: body.plantId,
+          assetTag: body.assetTag,
+          name: body.name,
+          category: body.category || 'Rotating Equipment',
+          equipmentType: body.equipmentType || 'Industrial Equipment',
+          manufacturerModel: body.manufacturerModel || 'Standard Specification',
+          criticality: body.criticality || 'essential',
+          conditionStatus: body.conditionStatus || 'normal',
+          serviceMedium: body.serviceMedium || 'Process Stream',
+          notes: body.notes,
+          designSpecs: body.designSpecs,
+        }
+      );
+      res.status(201).json({ asset });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to register asset.' });
+    }
+  });
+
+  app.get('/api/enterprise/orgs/:orgId/assets/:assetId', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    try {
+      const detail = await getAuthorizedAssetDetail(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        req.params.orgId,
+        req.params.assetId
+      );
+      res.json(detail);
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to fetch asset details.' });
+    }
+  });
+
+  app.get('/api/enterprise/orgs/:orgId/operational-records', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    try {
+      await requireOrgMembership(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        req.params.orgId
+      );
+      const filters: { field: string; op: 'EQUAL' | 'ARRAY_CONTAINS'; value: unknown }[] = [
+        { field: 'orgId', op: 'EQUAL', value: req.params.orgId },
+        { field: 'memberUids', op: 'ARRAY_CONTAINS', value: caller.uid },
+      ];
+      if (typeof req.query.assetId === 'string' && isSafeFirestoreId(req.query.assetId)) {
+        filters.push({ field: 'assetId', op: 'EQUAL', value: req.query.assetId });
+      } else if (typeof req.query.plantId === 'string' && isSafeFirestoreId(req.query.plantId)) {
+        filters.push({ field: 'plantId', op: 'EQUAL', value: req.query.plantId });
+      }
+      const rows = await fsRunQuery(caller.idToken, 'operational_records', filters, 100);
+      res.json({
+        operationalRecords: rows
+          .map((r) => ({ id: r.id, ...r.data }))
+          .sort((a, b) => Number((b as { createdAt?: number }).createdAt || 0) - Number((a as { createdAt?: number }).createdAt || 0)),
+      });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to fetch operational records.' });
+    }
+  });
+
+  app.post('/api/enterprise/orgs/:orgId/operational-records', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    const body = (req.body || {}) as {
+      plantId?: string;
+      assetId?: string;
+      recordType?: 'inspection_log' | 'operating_reading' | 'maintenance_event' | 'process_note';
+      observedAt?: string;
+      summary?: string;
+      severity?: 'normal' | 'attention' | 'warning';
+      metrics?: Record<string, string | number>;
+    };
+    if (!body.plantId || !body.assetId || !body.summary?.trim()) {
+      res.status(400).json({ error: 'plantId, assetId, and summary are required.' });
+      return;
+    }
+    try {
+      const record = await createManualOperationalRecord(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        req.params.orgId,
+        {
+          plantId: body.plantId,
+          assetId: body.assetId,
+          recordType: body.recordType || 'inspection_log',
+          observedAt: body.observedAt,
+          summary: body.summary,
+          severity: body.severity || 'normal',
+          metrics: body.metrics,
+        }
+      );
+      res.status(201).json({ record });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to record operational log.' });
+    }
+  });
+
+  app.get('/api/enterprise/orgs/:orgId/documents', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    try {
+      const overview = await getOrganizationOverview(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        req.params.orgId
+      );
+      let docs = overview.documents;
+      if (typeof req.query.assetId === 'string' && isSafeFirestoreId(req.query.assetId)) {
+        docs = docs.filter((d) => !d.assetId || d.assetId === req.query.assetId);
+      } else if (typeof req.query.plantId === 'string' && isSafeFirestoreId(req.query.plantId)) {
+        docs = docs.filter((d) => !d.plantId || d.plantId === req.query.plantId);
+      }
+      res.json({
+        documents: docs,
+        blockedRestrictedDocCount: overview.blockedRestrictedDocCount,
+      });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to fetch documents.' });
+    }
+  });
+
+  app.get('/api/enterprise/orgs/:orgId/audit-logs', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+    try {
+      const auditLogs = await listOrganizationAuditLogs(
+        caller.idToken,
+        { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+        req.params.orgId
+      );
+      res.json({ auditLogs });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to fetch audit logs.' });
+    }
+  });
+
+  // Streaming PALAPA (Mr. Palapa) Advisory endpoint
   app.post('/api/advise/stream', async (req: Request, res: Response) => {
     const caller = await resolveVerifiedCaller(req);
     const body = (req.body || {}) as AdviseRequestBody;
@@ -279,11 +588,6 @@ async function startServer() {
 
     if (!userMessage && attachments.length === 0) {
       res.status(400).json({ error: 'Please provide an engineering or business question, or attach a document/image.' });
-      return;
-    }
-
-    if (!process.env.GEMINI_API_KEY) {
-      res.status(500).json({ error: 'GEMINI_API_KEY is not configured in the server environment.' });
       return;
     }
 
@@ -305,52 +609,60 @@ async function startServer() {
         ? body.calculationContext.trim().slice(0, 6000)
         : null;
 
-    const systemInstruction = buildValnusaSystemInstruction({
-      accessTier: caller.accessTier,
-      mode,
-      industry,
-      language,
-      outputFormat,
-      userEmail: caller.email,
-      calculationContext,
-    });
+    // Resolve server-authorized Enterprise Context if organizationId is supplied
+    const requestedOrgId =
+      typeof body.organizationId === 'string' && body.organizationId.trim() ? body.organizationId.trim() : null;
+    const requestedPlantId =
+      typeof body.plantId === 'string' && body.plantId.trim() ? body.plantId.trim() : null;
+    const requestedAssetId =
+      typeof body.assetId === 'string' && body.assetId.trim() ? body.assetId.trim() : null;
 
-    const historyItems = Array.isArray(body.history) ? body.history.slice(-16) : [];
-    const contents: Content[] = [];
-
-    for (const item of historyItems) {
-      if (!item || typeof item.content !== 'string' || !item.content.trim()) continue;
-      contents.push({
-        role: item.role === 'advisor' ? 'model' : 'user',
-        parts: [{ text: item.content.slice(0, 24000) }],
-      });
+    let enterpriseContextText: string | null = null;
+    if (requestedOrgId || requestedPlantId || requestedAssetId) {
+      if (!requireVerifiedAuth(caller, res)) return;
+      if (!requestedOrgId) {
+        res.status(400).json({ error: 'organizationId is required when querying plant or asset context.' });
+        return;
+      }
+      try {
+        const envelope = await buildAuthorizedPalapaEnterpriseEnvelope(
+          caller.idToken,
+          { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+          {
+            orgId: requestedOrgId,
+            plantId: requestedPlantId,
+            assetId: requestedAssetId,
+          }
+        );
+        if (!envelope.allowed) {
+          res.status(403).json({
+            error:
+              envelope.policyReason ||
+              'Organization AI Data Policy prohibits sending tenant context to external AI.',
+          });
+          return;
+        }
+        enterpriseContextText = envelope.contextText;
+      } catch (err: unknown) {
+        const status = (err as { statusCode?: number })?.statusCode || 403;
+        res.status(status).json({ error: err instanceof Error ? err.message : 'Enterprise authorization denied.' });
+        return;
+      }
     }
 
-    const currentParts: Part[] = [];
-    for (const att of attachments) {
-      if (!att || typeof att.data !== 'string' || !sanitizeMimeType(att.mimeType)) continue;
-      // Guard base64 payload size (~10MB decoded max)
-      if (att.data.length > 14_000_000) continue;
-      currentParts.push({
-        inlineData: {
-          mimeType: att.mimeType,
-          data: att.data,
-        },
-      });
-    }
-
-    if (userMessage) {
-      currentParts.push({ text: userMessage.slice(0, 24000) });
-    } else {
-      currentParts.push({
-        text: 'Please analyze the attached technical image or document according to Section 11 (Image & Document Analysis).',
-      });
-    }
-
-    contents.push({
-      role: 'user',
-      parts: currentParts,
-    });
+    const sanitizedAttachments = attachments
+      .filter(
+        (att) =>
+          att &&
+          typeof att.data === 'string' &&
+          sanitizeMimeType(att.mimeType) &&
+          att.data.length <= 14_000_000
+      )
+      .map((att) => ({
+        name: String(att.name || 'attachment').slice(0, 120),
+        mimeType: att.mimeType,
+        data: att.data,
+      }));
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -367,36 +679,30 @@ async function startServer() {
     });
 
     try {
-      const thinkingLevel =
-        mode === 'assistant' ? ThinkingLevel.LOW : ThinkingLevel.HIGH;
-
-      const stream = await withGeminiRetry(
-        () =>
-          ai.models.generateContentStream({
-            model: 'gemini-4-hydrogen',
-            contents,
-            config: {
-              systemInstruction,
-              thinkingConfig: {
-                thinkingLevel,
-              },
-            },
-          }),
-        abortFlag
+      await streamPalapaAdvisory(
+        {
+          callerUid: caller.uid,
+          userEmail: caller.email,
+          accessTier: caller.accessTier,
+          mode,
+          industry,
+          language,
+          outputFormat,
+          userMessage,
+          history: Array.isArray(body.history) ? body.history : [],
+          attachments: sanitizedAttachments,
+          calculationContext,
+          enterpriseContext: enterpriseContextText,
+          organizationId: requestedOrgId,
+          plantId: requestedPlantId,
+          assetId: requestedAssetId,
+        },
+        abortFlag,
+        sendEvent
       );
-
-      sendEvent({ type: 'meta', accessTier: caller.accessTier, mode });
-
-      for await (const chunk of stream) {
-        if (chunk.text) {
-          sendEvent({ type: 'chunk', text: chunk.text });
-        }
-      }
-
-      sendEvent({ type: 'done', accessTier: caller.accessTier });
       res.end();
     } catch (err: unknown) {
-      const parsed = parseGeminiError(err);
+      const parsed = parseUpstreamAiError(err);
       console.error('Advisory stream error:', err);
       if (!res.writableEnded) {
         sendEvent({ type: 'error', error: parsed.message, statusCode: parsed.statusCode });
@@ -405,14 +711,165 @@ async function startServer() {
     }
   });
 
-  // Compose structured report JSON from conversation & calculation context
-  app.post('/api/reports/compose', async (req: Request, res: Response) => {
+  const VALID_PALAPA_CONTEXT_TYPES: PalapaContextType[] = [
+    'general',
+    'troubleshooting',
+    'maintenance',
+    'asset_health',
+    'reliability',
+    'process_engineering',
+    'calculation',
+    'document_qa',
+    'safety_review',
+  ];
+
+  // Floating Mr. Palapa Assistant API proxy (aligned with abdulisme86/Mr.-Palapa contract)
+  app.post('/api/palapa/chat', async (req: Request, res: Response) => {
     const caller = await resolveVerifiedCaller(req);
-    if (!process.env.GEMINI_API_KEY) {
-      res.status(500).json({ error: 'GEMINI_API_KEY is not configured in the server environment.' });
+    const body = (req.body || {}) as {
+      message?: unknown;
+      context_type?: unknown;
+      organization_id?: unknown;
+      plant_id?: unknown;
+      asset_id?: unknown;
+      conversation_id?: unknown;
+      authorized_context?: unknown;
+      page_context?: unknown;
+      language?: unknown;
+    };
+
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    if (!message || message.length > 8000) {
+      res.status(400).json({
+        error: 'Message must be a non-empty string up to 8,000 characters.',
+      });
       return;
     }
 
+    const rawConvId =
+      typeof body.conversation_id === 'string' ? body.conversation_id.trim() : '';
+    if (rawConvId && !/^[a-zA-Z0-9_-]{4,128}$/.test(rawConvId)) {
+      res.status(400).json({
+        error: 'Invalid conversation_id format.',
+      });
+      return;
+    }
+
+    const requestedOrgId =
+      typeof body.organization_id === 'string' ? body.organization_id.trim() : 'standalone';
+    const requestedPlantId =
+      typeof body.plant_id === 'string' && body.plant_id.trim() ? body.plant_id.trim() : null;
+    const requestedAssetId =
+      typeof body.asset_id === 'string' && body.asset_id.trim() ? body.asset_id.trim() : null;
+
+    // Never trust client-supplied authorized_context
+    if (body.authorized_context !== undefined && body.authorized_context !== null) {
+      res.status(caller.authenticated ? 403 : 401).json({
+        error: 'Client-supplied authorized_context is not permitted; enterprise context is resolved server-side.',
+      });
+      return;
+    }
+
+    const wantsEnterpriseScope =
+      (requestedOrgId && requestedOrgId !== 'standalone') ||
+      Boolean(requestedPlantId) ||
+      Boolean(requestedAssetId);
+
+    if (wantsEnterpriseScope && !requireVerifiedAuth(caller, res)) {
+      return;
+    }
+
+    let enterpriseContextText: string | null = null;
+    let authorizedEnvelope: Record<string, unknown> | null = null;
+
+    if (wantsEnterpriseScope && caller.authenticated && caller.uid && caller.idToken) {
+      if (!requestedOrgId || requestedOrgId === 'standalone') {
+        res.status(400).json({ error: 'organization_id is required when requesting plant or asset context.' });
+        return;
+      }
+      try {
+        const envelope = await buildAuthorizedPalapaEnterpriseEnvelope(
+          caller.idToken,
+          { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+          {
+            orgId: requestedOrgId,
+            plantId: requestedPlantId,
+            assetId: requestedAssetId,
+          }
+        );
+        if (!envelope.allowed) {
+          res.status(403).json({
+            error:
+              envelope.policyReason ||
+              'Organization AI Data Policy prohibits sending tenant context to external AI.',
+          });
+          return;
+        }
+        enterpriseContextText = envelope.contextText;
+        authorizedEnvelope = {
+          organization_name: envelope.organizationName,
+          plant_name: envelope.plantName || null,
+          asset_tag: envelope.assetTag || null,
+          role: envelope.role,
+          included_doc_count: envelope.includedDocCount,
+          blocked_confidential_count: envelope.blockedConfidentialCount,
+          context_summary: envelope.contextText,
+        };
+      } catch (err: unknown) {
+        const status = (err as { statusCode?: number })?.statusCode || 403;
+        res.status(status).json({
+          error: err instanceof Error ? err.message : 'Unable to authorize enterprise context.',
+        });
+        return;
+      }
+    }
+
+    const contextType: PalapaContextType = VALID_PALAPA_CONTEXT_TYPES.includes(
+      body.context_type as PalapaContextType
+    )
+      ? (body.context_type as PalapaContextType)
+      : 'general';
+
+    const pageContext =
+      typeof body.page_context === 'string' ? body.page_context.trim().slice(0, 120) : null;
+    const lang: 'en' | 'id' | 'auto' =
+      body.language === 'en' || body.language === 'id' ? body.language : 'auto';
+
+    try {
+      const result = await sendPalapaChat(
+        {
+          message,
+          user_id: caller.authenticated && caller.uid ? caller.uid : 'usr-valnusa-visitor',
+          organization_id: wantsEnterpriseScope ? requestedOrgId : 'standalone',
+          user_role: wantsEnterpriseScope
+            ? caller.accessTier
+            : caller.authenticated
+            ? 'Authenticated Visitor'
+            : 'Corporate Visitor',
+          context_type: contextType,
+          plant_id: wantsEnterpriseScope ? requestedPlantId : null,
+          asset_id: wantsEnterpriseScope ? requestedAssetId : null,
+          conversation_id: rawConvId || undefined,
+          authorized_context: authorizedEnvelope,
+          page_context: pageContext,
+          language: lang,
+        },
+        enterpriseContextText
+      );
+      res.json(result);
+    } catch (err: unknown) {
+      const explicitCode = (err as { statusCode?: number })?.statusCode;
+      const parsed = parseUpstreamAiError(err);
+      const statusCode = explicitCode && explicitCode >= 400 ? explicitCode : parsed.statusCode;
+      res.status(statusCode).json({
+        error: err instanceof Error && explicitCode ? err.message : parsed.message,
+      });
+    }
+  });
+
+  // Compose structured report JSON from conversation & calculation/enterprise context
+  app.post('/api/reports/compose', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
     const body = (req.body || {}) as {
       reportType?: string;
       industry?: string;
@@ -420,6 +877,9 @@ async function startServer() {
       language?: LanguagePreference;
       transcript?: string;
       calculationContext?: string;
+      organizationId?: string | null;
+      plantId?: string | null;
+      assetId?: string | null;
     };
 
     const transcript = typeof body.transcript === 'string' ? body.transcript.trim() : '';
@@ -444,72 +904,38 @@ async function startServer() {
       ? (body.language as LanguagePreference)
       : 'auto';
 
-    const prompt = buildReportComposerPrompt({
-      reportType,
-      industry,
-      clientName,
-      language,
-      conversationTranscript: transcript.slice(0, 40000),
-      calculationContext:
-        typeof body.calculationContext === 'string' ? body.calculationContext.slice(0, 6000) : null,
-    });
+    let enterpriseContextText: string | null = null;
+    if (body.organizationId && caller.authenticated && caller.uid && caller.idToken) {
+      try {
+        const envelope = await buildAuthorizedPalapaEnterpriseEnvelope(
+          caller.idToken,
+          { uid: caller.uid, email: caller.email, emailVerified: caller.emailVerified },
+          { orgId: body.organizationId, plantId: body.plantId, assetId: body.assetId }
+        );
+        if (envelope.allowed) {
+          enterpriseContextText = envelope.contextText;
+        }
+      } catch {
+        // Ignore invalid optional enterprise scope on report composer
+      }
+    }
 
     try {
-      const response = await withGeminiRetry(() =>
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: prompt,
-          config: {
-            systemInstruction: buildValnusaSystemInstruction({
-              accessTier: caller.accessTier,
-              mode: 'integrated',
-              industry,
-              language,
-              outputFormat: 'standard',
-              userEmail: caller.email,
-            }),
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                title: { type: Type.STRING, description: 'Formal report title.' },
-                executiveSummary: {
-                  type: Type.STRING,
-                  description: 'Concise executive summary distinguishing facts, assumptions, and recommendations.',
-                },
-                missingInformation: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                  description: 'Material missing data or verification requirements.',
-                },
-                sections: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      heading: { type: Type.STRING },
-                      body: { type: Type.STRING },
-                    },
-                    required: ['heading', 'body'],
-                  },
-                  description: 'Ordered report body sections matching the selected report structure.',
-                },
-                disclaimer: {
-                  type: Type.STRING,
-                  description: 'Technical disclaimer noting preliminary AI advisory status.',
-                },
-              },
-              required: ['title', 'executiveSummary', 'missingInformation', 'sections', 'disclaimer'],
-            },
-          },
-        })
-      );
-
-      const rawJson = (response.text || '{}').trim();
-      const parsed = JSON.parse(rawJson);
+      const parsed = await composePalapaReport({
+        accessTier: caller.accessTier,
+        userEmail: caller.email,
+        reportType,
+        industry,
+        clientName,
+        language,
+        transcript,
+        calculationContext:
+          typeof body.calculationContext === 'string' ? body.calculationContext.slice(0, 6000) : null,
+        enterpriseContext: enterpriseContextText,
+      });
       res.json({ ok: true, report: parsed });
     } catch (err: unknown) {
-      const parsed = parseGeminiError(err);
+      const parsed = parseUpstreamAiError(err);
       console.error('Report compose error:', err);
       res.status(parsed.statusCode).json({ error: parsed.message });
     }
@@ -602,8 +1028,11 @@ async function startServer() {
     });
   });
 
-  // Email delivery endpoint (never claims delivery without SMTP confirmation)
+  // Email delivery endpoint (strictly requires verified authenticated caller)
   app.post('/api/reports/email', async (req: Request, res: Response) => {
+    const caller = await resolveVerifiedCaller(req);
+    if (!requireVerifiedAuth(caller, res)) return;
+
     const body = (req.body || {}) as {
       recipientEmail?: string;
       reportNumber?: string;
@@ -651,7 +1080,7 @@ async function startServer() {
         from: smtp.from,
         to: recipient,
         subject: `[${body.reportNumber || 'VALNUSA'}] ${body.title || 'Engineering & Business Advisory Report'}`,
-        text: `Dear Recipient,\n\nAttached is the VALNUSA preliminary engineering & business advisory report (${body.reportNumber || 'VALNUSA'}), prepared with PALAPA (Mr. Palapa · https://mr-palapa.ai.studio).\n\nExecutive Summary:\n${(body.executiveSummary || '').slice(0, 1500)}\n\nNote: This AI-generated preliminary assessment is advisory and must be verified by qualified engineers prior to execution.\n\nVALNUSA — Industrial Technology & Engineering Solutions\nPowered by Excellence`,
+        text: `Dear Recipient,\n\nAttached is the VALNUSA preliminary engineering & business advisory report (${body.reportNumber || 'VALNUSA'}), prepared with PALAPA (Mr. Palapa · https://mr-palapa.ai.studio).\n\nExecutive Summary:\n${(body.executiveSummary || '').slice(0, 1500)}\n\nNote: This AI-generated preliminary assessment is advisory and must be verified by qualified engineers prior to execution.\n\nVALNUSA — Industrial Maintenance & Reliability Solutions\nPowered by Excellence.`,
         attachments: [
           {
             filename: String(body.fileName),
@@ -761,12 +1190,72 @@ async function startServer() {
     }
   });
 
+  // Corporate SEO & AI Discovery Endpoints
+  app.get('/robots.txt', (_req: Request, res: Response) => {
+    res.type('text/plain').send(
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /api/',
+        'Sitemap: https://valnusa.ai.studio/sitemap.xml',
+      ].join('\n')
+    );
+  });
+
+  app.get('/sitemap.xml', (_req: Request, res: Response) => {
+    const routes = [
+      '/',
+      '/about',
+      '/solutions',
+      '/industries',
+      '/products',
+      '/technologies',
+      '/insights',
+      '/contact',
+    ];
+    const urls = routes
+      .map(
+        (route) =>
+          `  <url><loc>https://valnusa.ai.studio${route}</loc><changefreq>weekly</changefreq></url>`
+      )
+      .join('\n');
+    res.type('application/xml').send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`
+    );
+  });
+
+  app.get('/llms.txt', (_req: Request, res: Response) => {
+    res.type('text/plain').send(
+      [
+        '# VALNUSA',
+        '> Industrial Maintenance & Reliability Solutions — Powered by Excellence.',
+        '',
+        '## Company Overview',
+        'VALNUSA (Values of Nusantara) focuses on improving equipment reliability, maintenance performance, asset integrity, IIoT condition monitoring, and cross-discipline engineering execution across strategic industrial sectors.',
+        '',
+        '## Ecosystem Separation',
+        '- Corporate Website: https://valnusa.ai.studio (with Mr. Palapa floating AI assistant)',
+        '- Standalone Industrial Intelligence Platform: https://mr-palapa.ai.studio (PALAPA)',
+        '',
+        '## Key Sections',
+        '- Solutions (/solutions): Engineering, Maintenance & Reliability, Industrial Technology, IIoT, Automation, Business Advisory',
+        '- Products & Technologies (/products): Individual industrial equipment, 4 technology domains, and integrated engineering & skid packages',
+        '- Industries (/industries): Oil & Gas, Mining, Power Generation, Cement, Chemical, Palm Oil, Water & Wastewater, General Manufacturing',
+        '- Contact (/contact): valnusa.solutions@gmail.com',
+      ].join('\n')
+    );
+  });
+
   const isProduction = process.env.NODE_ENV === 'production';
+  const httpServer = createHttpServer(app);
 
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ws: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -778,10 +1267,22 @@ async function startServer() {
     });
   }
 
-  const PORT = 3000;
-  app.listen(PORT, '0.0.0.0', () => {
+  const portFlagIdx = process.argv.indexOf('--port');
+  const cliPort = portFlagIdx >= 0 ? Number(process.argv[portFlagIdx + 1]) : NaN;
+  const PORT = Number(process.env.PORT) || (Number.isFinite(cliPort) && cliPort > 0 ? cliPort : 3000);
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`VALNUSA Technical Business Advisor server listening on http://0.0.0.0:${PORT}`);
   });
+
+  const shutdown = () => {
+    httpServer.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 1500).unref();
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }
 
 startServer().catch((err) => {

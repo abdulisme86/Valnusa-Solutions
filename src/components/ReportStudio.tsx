@@ -52,6 +52,11 @@ interface ReportStudioProps {
   onDeleteReportRecord: (reportId: string) => Promise<void>;
   onFollowUpInConsole: (reportNumber: string, title: string, executiveSummary: string) => void;
   getIdToken: () => Promise<string | null>;
+  enterpriseSelection?: {
+    organizationId: string | null;
+    plantId: string | null;
+    assetId: string | null;
+  };
 }
 
 function generateReportNumber(): string {
@@ -79,6 +84,7 @@ export const ReportStudio: React.FC<ReportStudioProps> = ({
   onDeleteReportRecord,
   onFollowUpInConsole,
   getIdToken,
+  enterpriseSelection,
 }) => {
   const [sourceMode, setSourceMode] = useState<'active' | 'saved' | 'custom'>(
     activeMessages.length > 0 ? 'active' : 'custom'
@@ -200,6 +206,9 @@ export const ReportStudio: React.FC<ReportStudioProps> = ({
           language,
           transcript,
           calculationContext: calculationContext?.summary || undefined,
+          organizationId: enterpriseSelection?.organizationId || undefined,
+          plantId: enterpriseSelection?.plantId || undefined,
+          assetId: enterpriseSelection?.assetId || undefined,
         }),
       });
 

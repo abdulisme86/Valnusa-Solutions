@@ -2711,26 +2711,33 @@ export const SITE_COPY: Record<
       home: string;
       about: string;
       solutions: string;
-      industries: string;
-      productsAndTech: string;
-      knowledgeCenter: string;
-      contactPartnership: string;
-      palapa: string;
-      workspace: string;
-      services: string;
       products: string;
+      services: string;
+      industries: string;
+      projects: string;
+      resourcesNav: string;
       technologies: string;
       insights: string;
+      caseStudies: string;
       contact: string;
+      contactPartnership: string;
+      productsAndTech: string;
+      knowledgeCenter: string;
+      palapa: string;
+      workspace: string;
       consultation: string;
       myConsultations: string;
       myReports: string;
       resources: string;
+      calculators: string;
       internal: string;
       signIn: string;
       signOut: string;
     };
     hero: {
+      primaryCtaSolutions: string;
+      primaryCtaProducts: string;
+      primaryCtaContact: string;
       primaryCtaServices: string;
       primaryCtaPalapa: string;
     };
@@ -2741,10 +2748,16 @@ export const SITE_COPY: Record<
       solutionsDesc: string;
       productsTitle: string;
       productsDesc: string;
+      servicesTitle: string;
+      servicesDesc: string;
       industriesTitle: string;
       industriesDesc: string;
+      projectsTitle: string;
+      projectsDesc: string;
       technologiesTitle: string;
       technologiesDesc: string;
+      resourcesTitle: string;
+      resourcesDesc: string;
       insightsTitle: string;
       insightsDesc: string;
       gatewayTitle: string;
@@ -2766,56 +2779,72 @@ export const SITE_COPY: Record<
       home: 'Home',
       about: 'About Us',
       solutions: 'Solutions',
+      products: 'Products',
+      services: 'Services',
       industries: 'Industries',
-      productsAndTech: 'Products & Technologies',
-      knowledgeCenter: 'Knowledge Center',
-      contactPartnership: 'Contact & Partnership',
+      projects: 'Projects',
+      resourcesNav: 'Resources',
+      technologies: 'Technologies',
+      insights: 'Insights',
+      caseStudies: 'Case Studies',
+      contact: 'Contact Us',
+      contactPartnership: 'Contact Us',
+      productsAndTech: 'Products',
+      knowledgeCenter: 'Resources',
       palapa: 'PALAPA',
       workspace: 'Workspace',
-      services: 'Explore Our Services',
-      products: 'Industrial Products',
-      technologies: 'Industrial Technologies',
-      insights: 'Knowledge Center',
-      contact: 'Contact & Partnership',
       consultation: 'Open PALAPA',
       myConsultations: 'Consultation History',
       myReports: 'Reports & PDF Studio',
       resources: 'Engineering & ROI',
+      calculators: 'Engineering Calculators',
       internal: 'Internal Support',
       signIn: 'Login',
       signOut: 'Sign Out',
     },
     hero: {
+      primaryCtaSolutions: 'Explore Our Solutions',
+      primaryCtaProducts: 'Discover Our Products',
+      primaryCtaContact: 'Contact Our Team',
       primaryCtaServices: 'Explore Our Services',
       primaryCtaPalapa: 'Launch PALAPA',
     },
     sections: {
-      aboutTitle: 'Values of Nusantara · Industrial Excellence',
+      aboutTitle: 'Values of Nusantara · Powered by Excellence.',
       aboutDesc:
-        'VALNUSA unites engineering rigor, industrial equipment & technology evaluation, and strategic commercial advisory into one integrated digital ecosystem.',
+        'VALNUSA delivers industrial maintenance and reliability solutions uniting engineering rigor, asset health diagnostics, IIoT condition monitoring, and industrial equipment into measurable plant performance.',
       solutionsTitle: 'Integrated Industrial Solutions',
       solutionsDesc:
         'Six core engineering, reliability, technology, digitalization, automation, and business advisory pillars built around real plant challenges.',
-      productsTitle: 'Products, Technologies & Integrated Engineering Solutions',
+      productsTitle: 'Industrial Products & Engineered Systems',
       productsDesc:
-        'Explore industrial equipment & skids separately from industrial technologies and integrated multi-discipline engineering packages.',
+        'Explore 9 equipment categories, 48 vendor-neutral product lines, and 18 modular skid systems with full mechanical and control interface specifications.',
+      servicesTitle: 'Engineering & Reliability Services',
+      servicesDesc:
+        'Hands-on technical assistance, reliability audits, condition monitoring deployment, system engineering, and commercial feasibility support.',
       industriesTitle: 'Industries We Serve',
       industriesDesc:
-        'Domain-grounded engineering and commercial intelligence tailored across eight strategic industrial sectors.',
+        'Domain-grounded engineering and reliability intelligence tailored across eight strategic industrial sectors.',
+      projectsTitle: 'Verified Project References & Execution Framework',
+      projectsDesc:
+        'Transparent project governance grounded in verified engineering deliverables—from diagnostic scoping to commissioning.',
       technologiesTitle: 'Industrial Technologies',
       technologiesDesc:
         'Vendor-neutral capabilities across Condition Monitoring, Predictive Analytics, IIoT Digitalization, and Smart Automation.',
-      insightsTitle: 'Knowledge Center',
+      resourcesTitle: 'Resources & Knowledge Hub',
+      resourcesDesc:
+        'Structured access to Industrial Technologies, Technical Insights, and Engineering Case Methodologies.',
+      insightsTitle: 'Technical Insights & Engineering Standards',
       insightsDesc:
         'Engineering guides, reliability methodology notes, technology briefings, and investment governance articles.',
       gatewayTitle: 'Meet PALAPA — AI Industrial Intelligence Platform',
       gatewayDesc:
         'VALNUSA flagship standalone AI platform (mr-palapa.ai.studio) featuring PALAPA Mobile App & Mr. Palapa — your intelligent agent for engineering, reliability, technology, automation, and business decisions.',
-      contactTitle: 'Partner With VALNUSA',
+      contactTitle: 'Start an Engineering or Commercial Discussion',
       contactDesc:
-        'Connect for business inquiries, technical consultations, or industrial technology partnerships — or launch PALAPA directly at mr-palapa.ai.studio.',
+        'Reach Valnusa Solutions for technical consultations, equipment RFQs, or industrial partnerships at valnusa.solutions@gmail.com.',
       viewAll: 'Explore All',
-      exploreService: 'Explore Pillar',
+      exploreService: 'Explore Service',
       talkToPalapa: 'Consult Mr. Palapa',
       openWorkbench: 'Engineering & ROI Calculators',
       openReports: 'Reports & PDF Studio',
@@ -2828,56 +2857,72 @@ export const SITE_COPY: Record<
       home: 'Beranda',
       about: 'Tentang Kami',
       solutions: 'Solusi',
+      products: 'Produk',
+      services: 'Layanan',
       industries: 'Industri',
-      productsAndTech: 'Produk & Teknologi',
-      knowledgeCenter: 'Pusat Pengetahuan',
-      contactPartnership: 'Kontak & Kemitraan',
+      projects: 'Proyek',
+      resourcesNav: 'Sumber Daya',
+      technologies: 'Teknologi',
+      insights: 'Wawasan',
+      caseStudies: 'Studi Kasus',
+      contact: 'Kontak',
+      contactPartnership: 'Kontak',
+      productsAndTech: 'Produk',
+      knowledgeCenter: 'Sumber Daya',
       palapa: 'PALAPA',
       workspace: 'Workspace',
-      services: 'Explore Our Services',
-      products: 'Produk Industri',
-      technologies: 'Teknologi Industri',
-      insights: 'Pusat Pengetahuan',
-      contact: 'Kontak & Kemitraan',
       consultation: 'Buka PALAPA',
       myConsultations: 'Riwayat Konsultasi',
       myReports: 'Laporan & Studio PDF',
       resources: 'Kalkulator & ROI',
+      calculators: 'Kalkulator Teknik',
       internal: 'Dukungan Internal',
       signIn: 'Masuk',
       signOut: 'Keluar',
     },
     hero: {
+      primaryCtaSolutions: 'Jelajahi Solusi Kami',
+      primaryCtaProducts: 'Temukan Produk Kami',
+      primaryCtaContact: 'Hubungi Tim Kami',
       primaryCtaServices: 'Explore Our Services',
       primaryCtaPalapa: 'Buka PALAPA',
     },
     sections: {
-      aboutTitle: 'Values of Nusantara · Keunggulan Industri',
+      aboutTitle: 'Values of Nusantara · Powered by Excellence.',
       aboutDesc:
-        'VALNUSA menyatukan ketelitian rekayasa, evaluasi peralatan dan teknologi industri, serta konsultasi bisnis strategis dalam satu ekosistem digital terpadu.',
+        'VALNUSA menghadirkan solusi pemeliharaan dan keandalan industri yang memadukan keahlian rekayasa, diagnostik kesehatan aset, pemantauan kondisi IIoT, serta peralatan industri untuk kinerja pabrik yang terukur.',
       solutionsTitle: 'Solusi Industri Terpadu',
       solutionsDesc:
         'Enam pilar solusi utama meliputi rekayasa, keandalan aset, teknologi industri, digitalisasi IIoT, otomasi kontrol, dan konsultasi bisnis.',
-      productsTitle: 'Produk, Teknologi & Solusi Rekayasa Terintegrasi',
+      productsTitle: 'Produk Industri & Paket Sistem Rekayasa',
       productsDesc:
-        'Telusuri katalog produk & skid industri secara terpisah dari teknologi industri serta paket solusi rekayasa terpadu.',
+        'Telusuri 9 kategori peralatan, 48 lini produk netral merek, serta 18 paket sistem skid lengkap dengan spesifikasi mekanikal dan antarmuka kontrol.',
+      servicesTitle: 'Layanan Rekayasa & Keandalan Industri',
+      servicesDesc:
+        'Asistensi teknis lapangan, audit keandalan aset, implementasi condition monitoring, rekayasa sistem, serta kajian kelayakan teknis-komersial.',
       industriesTitle: 'Sektor Industri yang Dilayani',
       industriesDesc:
-        'Kecerdasan teknis dan komersial yang disesuaikan dengan karakteristik delapan sektor industri strategis.',
+        'Kecerdasan teknis dan keandalan yang disesuaikan dengan karakteristik delapan sektor industri strategis.',
+      projectsTitle: 'Referensi Proyek Terverifikasi & Kerangka Eksekusi',
+      projectsDesc:
+        'Tata kelola proyek transparan berbasis keluaran rekayasa terverifikasi—dari diagnosa awal hingga komisioning lapangan.',
       technologiesTitle: 'Teknologi Industri',
       technologiesDesc:
         'Kapabilitas netral mencakup Condition Monitoring, Analitik Prediktif, Digitalisasi IIoT, dan Otomasi Cerdas.',
-      insightsTitle: 'Pusat Pengetahuan (Knowledge Center)',
+      resourcesTitle: 'Pusat Sumber Daya & Pengetahuan',
+      resourcesDesc:
+        'Akses terstruktur menuju Teknologi Industri, Wawasan Teknis, dan Studi Kasus Metodologi Rekayasa.',
+      insightsTitle: 'Wawasan Teknis & Standar Rekayasa',
       insightsDesc:
         'Panduan rekayasa, metodologi keandalan aset, ulasan tren teknologi, serta tata kelola evaluasi investasi.',
       gatewayTitle: 'Kenali PALAPA — Platform Kecerdasan Industri AI',
       gatewayDesc:
         'Platform AI unggulan terpisah dari VALNUSA (mr-palapa.ai.studio) dengan PALAPA Mobile App & agen Mr. Palapa untuk keputusan teknik, keandalan, teknologi, otomasi, dan bisnis.',
-      contactTitle: 'Bermitra Dengan VALNUSA',
+      contactTitle: 'Mulai Diskusi Teknis atau Penawaran (RFQ)',
       contactDesc:
-        'Hubungi tim kami untuk pertanyaan bisnis, konsultasi teknik, atau peluang kemitraan teknologi — atau langsung akses PALAPA di mr-palapa.ai.studio.',
+        'Hubungi Valnusa Solutions untuk konsultasi rekayasa, permintaan RFQ peralatan, atau kemitraan industri di valnusa.solutions@gmail.com.',
       viewAll: 'Lihat Semua',
-      exploreService: 'Pelajari Pilar',
+      exploreService: 'Detail Layanan',
       talkToPalapa: 'Tanya Mr. Palapa',
       openWorkbench: 'Kalkulator Teknik & ROI',
       openReports: 'Laporan & Studio PDF',

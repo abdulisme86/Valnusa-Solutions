@@ -1,9 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   ArrowUpRight,
+  Building2,
   Calculator,
   Check,
+  ClipboardList,
+  Cpu,
   Download,
+  Factory,
   FileText,
   FolderKanban,
   History,
@@ -16,6 +21,7 @@ import {
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
+import { type PalapaHealthStatus } from '../lib/enterpriseApi';
 import { updateUserProfilePreferences, type UserProfilePreferences } from '../lib/firebase';
 import {
   INDUSTRY_VERTICALS,
@@ -27,17 +33,26 @@ import {
   type AssessmentType,
   type AttachmentItem,
   type EngineeringAssessment,
+  type EnterpriseActiveSelection,
+  type EnterpriseOverviewPayload,
   type FormalReportRecord,
+  type IndustrialAssetRecord,
   type InternalBrief,
   type LanguagePreference,
+  type OrganizationRecord,
   type OutputFormat,
   type PalapaDomainId,
   type ServiceModuleId,
   type SiteLanguage,
+  type UserRoleRecord,
   type WorkspaceSectionId,
 } from '../types/vtba';
 import { AdvisoryConsole } from './AdvisoryConsole';
 import { EngineeringCalculators } from './EngineeringCalculators';
+import {
+  EnterpriseContextHeaderBar,
+  EnterpriseModulesView,
+} from './EnterpriseModulesView';
 import { InternalWorkspace } from './InternalWorkspace';
 import { ReportStudio } from './ReportStudio';
 import { SavedCasesView } from './SavedCasesView';
@@ -200,6 +215,27 @@ interface ValnusaWorkspaceViewProps {
   onFollowUpInConsole: (reportNumber: string, title: string, executiveSummary: string) => void;
   onLaunchInternalAdvisory: (brief: InternalBrief) => void;
   getIdToken: () => Promise<string | null>;
+  // Enterprise MVP Props
+  organizations: OrganizationRecord[];
+  memberships: UserRoleRecord[];
+  enterpriseSelection: EnterpriseActiveSelection;
+  enterpriseOverview: EnterpriseOverviewPayload | null;
+  enterpriseLoading: boolean;
+  enterpriseError: string | null;
+  palapaHealth: PalapaHealthStatus | null;
+  onSelectOrganization: (orgId: string) => void;
+  onSelectPlant: (plantId: string | null) => void;
+  onSelectAsset: (assetId: string | null) => void;
+  onSeedDemoWorkspace: () => Promise<void>;
+  onRefreshEnterpriseOverview: () => Promise<void>;
+  onOpenMrPalapaPanel: (opts?: {
+    organizationId?: string | null;
+    plantId?: string | null;
+    assetId?: string | null;
+    contextTitle?: string;
+    promptSeed?: string;
+  }) => void;
+  onSendAssetToCalculator: (asset: IndustrialAssetRecord, calcType: AssessmentType) => void;
 }
 
 export const ValnusaWorkspaceView: React.FC<ValnusaWorkspaceViewProps> = ({
@@ -259,6 +295,20 @@ export const ValnusaWorkspaceView: React.FC<ValnusaWorkspaceViewProps> = ({
   onFollowUpInConsole,
   onLaunchInternalAdvisory,
   getIdToken,
+  organizations,
+  memberships,
+  enterpriseSelection,
+  enterpriseOverview,
+  enterpriseLoading,
+  enterpriseError,
+  palapaHealth,
+  onSelectOrganization,
+  onSelectPlant,
+  onSelectAsset,
+  onSeedDemoWorkspace,
+  onRefreshEnterpriseOverview,
+  onOpenMrPalapaPanel,
+  onSendAssetToCalculator,
 }) => {
   const isId = siteLang === 'id';
   const storageKey = uid ? `valnusa_projects_${uid}` : null;
@@ -408,12 +458,16 @@ export const ValnusaWorkspaceView: React.FC<ValnusaWorkspaceViewProps> = ({
       label: string;
       icon: React.ComponentType<{ className?: string }>;
     }[] = [
-      { id: 'dashboard', label: isId ? 'Dashboard' : 'Dashboard', icon: LayoutDashboard },
-      { id: 'consultations', label: isId ? 'Konsultasi PALAPA' : 'PALAPA Consultations', icon: Sparkles },
+      { id: 'dashboard', label: isId ? 'Dashboard Enterprise' : 'Enterprise Dashboard', icon: LayoutDashboard },
+      { id: 'organizations', label: isId ? 'Organisasi & Klien' : 'Organization / Customer', icon: Building2 },
+      { id: 'plants', label: isId ? 'Pabrik & Fasilitas' : 'Plant / Facility', icon: Factory },
+      { id: 'assets', label: isId ? 'Register Aset' : 'Asset Register', icon: Cpu },
+      { id: 'operational-data', label: isId ? 'Data Operasional & Dok' : 'Operational Data & Docs', icon: ClipboardList },
+      { id: 'consultations', label: isId ? 'Konsultasi PALAPA' : 'Mr. Palapa Console', icon: Sparkles },
       { id: 'history', label: isId ? 'Riwayat Percakapan' : 'Conversation History', icon: History },
       { id: 'projects', label: isId ? 'Proyek Tersimpan' : 'Saved Projects', icon: FolderKanban },
-      { id: 'documents', label: isId ? 'Dokumen Rekayasa' : 'Engineering Documents', icon: FileText },
-      { id: 'reports', label: isId ? 'Laporan & Studio PDF' : 'Reports & Assessments', icon: FileText },
+      { id: 'documents', label: isId ? 'Dokumen Rekayasa' : 'Engineering Checklists', icon: FileText },
+      { id: 'reports', label: isId ? 'Laporan & Studio PDF' : 'Reports & Studio PDF', icon: FileText },
       { id: 'calculators', label: isId ? 'Kalkulator & ROI' : 'Engineering & ROI', icon: Calculator },
       { id: 'profile', label: isId ? 'Profil Pengguna' : 'User Profile', icon: UserIcon },
       { id: 'settings', label: isId ? 'Pengaturan Akun' : 'Account Settings', icon: Settings },
@@ -535,11 +589,11 @@ export const ValnusaWorkspaceView: React.FC<ValnusaWorkspaceViewProps> = ({
               </a>
               <button
                 type="button"
-                onClick={() => onSelectSection('consultations')}
+                onClick={() => onOpenMrPalapaPanel()}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#1686C8] text-white hover:bg-[#1272AC] transition-colors whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                PALAPA
+                Mr. Palapa
               </button>
             </div>
           </div>
@@ -568,19 +622,50 @@ export const ValnusaWorkspaceView: React.FC<ValnusaWorkspaceViewProps> = ({
         {/* Module Body */}
         {activeSection === 'dashboard' && (
           <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
+            <EnterpriseContextHeaderBar
+              siteLang={siteLang}
+              organizations={organizations}
+              selection={enterpriseSelection}
+              overview={enterpriseOverview}
+              palapaHealth={palapaHealth}
+              loading={enterpriseLoading}
+              onSelectOrganization={onSelectOrganization}
+              onSelectPlant={onSelectPlant}
+              onSeedDemo={onSeedDemoWorkspace}
+              onRefresh={onRefreshEnterpriseOverview}
+              onOpenMrPalapa={() =>
+                onOpenMrPalapaPanel({
+                  organizationId: enterpriseSelection.organizationId,
+                  plantId: enterpriseSelection.plantId,
+                  assetId: enterpriseSelection.assetId,
+                  contextTitle: enterpriseOverview?.organization.name || 'Enterprise Dashboard',
+                })
+              }
+            />
+
             <div className="bg-[#101E3A] text-white rounded-xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
               <div>
                 <div className="text-xs font-mono uppercase tracking-wider text-[#38BDF8]">
-                  VALNUSA WORKSPACE OVERVIEW
+                  VALNUSA ENTERPRISE · PALAPA INTELLIGENCE
                 </div>
                 <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold">
-                  {isId ? 'Selamat datang,' : 'Welcome back,'}{' '}
-                  {userProfile?.displayName || userEmail}
+                  {enterpriseOverview
+                    ? enterpriseOverview.organization.name
+                    : `${isId ? 'Selamat datang,' : 'Welcome back,'} ${
+                        userProfile?.displayName || userEmail
+                      }`}
                 </h1>
                 <p className="mt-1.5 text-xs sm:text-sm text-slate-300">
-                  {isId
-                    ? `Sektor default: ${industry}. Kelola konsultasi Mr. Palapa (PALAPA), proyek, dokumen rekayasa, dan laporan PDF formal.`
-                    : `Default vertical: ${industry}. Manage Mr. Palapa (PALAPA) consultations, engineering projects, assessments, and formal PDF reports.`}
+                  {enterpriseOverview
+                    ? `${enterpriseOverview.plants.length} plant(s) · ${
+                        enterpriseOverview.assets.length
+                      } registered assets · ${
+                        enterpriseOverview.assets.filter((a) => a.conditionStatus !== 'normal')
+                          .length
+                      } attention items · Data includes Sample / Simulated MVP records.`
+                    : isId
+                    ? `Sektor default: ${industry}. Inisialisasi Demo Pabrik MVP di atas atau kelola konsultasi Mr. Palapa (PALAPA).`
+                    : `Default vertical: ${industry}. Initialize the Sample Plant Demo above or launch Mr. Palapa (PALAPA) consultations.`}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -595,17 +680,76 @@ export const ValnusaWorkspaceView: React.FC<ValnusaWorkspaceViewProps> = ({
                 </a>
                 <button
                   type="button"
-                  onClick={() => {
-                    onNewSession();
-                    onSelectSection('consultations');
-                  }}
+                  onClick={() =>
+                    onOpenMrPalapaPanel({
+                      organizationId: enterpriseSelection.organizationId,
+                      plantId: enterpriseSelection.plantId,
+                      assetId: enterpriseSelection.assetId,
+                      contextTitle:
+                        enterpriseOverview?.organization.name || 'Mr. Palapa Advisory',
+                    })
+                  }
                   className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-xs font-semibold rounded-lg bg-[#1686C8] text-white hover:bg-[#38BDF8] hover:text-[#101E3A] transition-colors"
                 >
                   <Sparkles className="w-4 h-4" />
-                  {isId ? 'Mulai Konsultasi PALAPA' : 'New PALAPA Consultation'}
+                  {isId ? 'Buka Panel Mr. Palapa' : 'Open Mr. Palapa Panel'}
                 </button>
               </div>
             </div>
+
+            {enterpriseOverview && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <button
+                  type="button"
+                  onClick={() => onSelectSection('plants')}
+                  className="text-left bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-5 hover:border-[#1686C8] transition-colors"
+                >
+                  <div className="text-xs text-[#526477] dark:text-slate-400">
+                    {isId ? 'Pabrik / Fasilitas' : 'Authorized Plants'}
+                  </div>
+                  <div className="mt-2 font-display text-2xl font-bold tabular-nums text-[#101E3A] dark:text-white">
+                    {enterpriseOverview.plants.length}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectSection('assets')}
+                  className="text-left bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-5 hover:border-[#1686C8] transition-colors"
+                >
+                  <div className="text-xs text-[#526477] dark:text-slate-400">
+                    {isId ? 'Aset Terdaftar' : 'Asset Register'}
+                  </div>
+                  <div className="mt-2 font-display text-2xl font-bold tabular-nums text-[#101E3A] dark:text-white">
+                    {enterpriseOverview.assets.length}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectSection('operational-data')}
+                  className="text-left bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-5 hover:border-[#1686C8] transition-colors"
+                >
+                  <div className="text-xs text-[#526477] dark:text-slate-400 flex items-center gap-1.5">
+                    <Activity className="w-3.5 h-3.5 text-amber-600" />
+                    {isId ? 'Catatan Operasional (Sampel/Manual)' : 'Operational Logs (Sample/Manual)'}
+                  </div>
+                  <div className="mt-2 font-display text-2xl font-bold tabular-nums text-[#101E3A] dark:text-white">
+                    {enterpriseOverview.operationalRecords.length}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectSection('operational-data')}
+                  className="text-left bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-5 hover:border-[#1686C8] transition-colors"
+                >
+                  <div className="text-xs text-[#526477] dark:text-slate-400">
+                    {isId ? 'Dokumen Teknis Terotorisasi' : 'Authorized Technical Docs'}
+                  </div>
+                  <div className="mt-2 font-display text-2xl font-bold tabular-nums text-[#101E3A] dark:text-white">
+                    {enterpriseOverview.documents.length}
+                  </div>
+                </button>
+              </div>
+            )}
 
             {/* Real Activity Counters */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -761,6 +905,32 @@ export const ValnusaWorkspaceView: React.FC<ValnusaWorkspaceViewProps> = ({
           </div>
         )}
 
+        {(activeSection === 'organizations' ||
+          activeSection === 'plants' ||
+          activeSection === 'assets' ||
+          activeSection === 'operational-data') && (
+          <EnterpriseModulesView
+            siteLang={siteLang}
+            activeSection={activeSection}
+            onSelectSection={onSelectSection}
+            organizations={organizations}
+            memberships={memberships}
+            selection={enterpriseSelection}
+            overview={enterpriseOverview}
+            palapaHealth={palapaHealth}
+            loading={enterpriseLoading}
+            errorMessage={enterpriseError}
+            getIdToken={getIdToken}
+            onSelectOrganization={onSelectOrganization}
+            onSelectPlant={onSelectPlant}
+            onSelectAsset={onSelectAsset}
+            onSeedDemoWorkspace={onSeedDemoWorkspace}
+            onRefreshOverview={onRefreshEnterpriseOverview}
+            onAskMrPalapa={(opts) => onOpenMrPalapaPanel(opts)}
+            onSendAssetToCalculator={onSendAssetToCalculator}
+          />
+        )}
+
         {activeSection === 'consultations' && (
           <AdvisoryConsole
             embeddedInWorkspace
@@ -795,6 +965,24 @@ export const ValnusaWorkspaceView: React.FC<ValnusaWorkspaceViewProps> = ({
             onStopStreaming={onStopStreaming}
             onDismissError={onDismissError}
             onCreateReport={() => onSelectSection('reports')}
+            enterpriseBanner={
+              enterpriseOverview
+                ? {
+                    orgName: enterpriseOverview.organization.name,
+                    role: enterpriseOverview.membership.role,
+                    plantName: enterpriseOverview.plants.find(
+                      (p) => p.id === enterpriseSelection.plantId
+                    )?.name,
+                    assetTag: enterpriseOverview.assets.find(
+                      (a) => a.id === enterpriseSelection.assetId
+                    )?.assetTag,
+                    assetName: enterpriseOverview.assets.find(
+                      (a) => a.id === enterpriseSelection.assetId
+                    )?.name,
+                  }
+                : null
+            }
+            onOpenEnterpriseAssets={() => onSelectSection('assets')}
           />
         )}
 
@@ -1110,6 +1298,7 @@ export const ValnusaWorkspaceView: React.FC<ValnusaWorkspaceViewProps> = ({
               onSelectSection('consultations');
             }}
             getIdToken={getIdToken}
+            enterpriseSelection={enterpriseSelection}
           />
         )}
 

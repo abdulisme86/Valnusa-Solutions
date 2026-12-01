@@ -3,10 +3,13 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  Briefcase,
   Calculator,
   ChevronRight,
+  Compass,
   Cpu,
   Factory,
+  FileSearch,
   FileText,
   FolderKanban,
   Handshake,
@@ -14,22 +17,26 @@ import {
   Lightbulb,
   Mail,
   Package,
+  Send,
   Settings2,
+  ShieldCheck,
   Sparkles,
+  Wrench,
 } from 'lucide-react';
+import { INDIVIDUAL_CATEGORIES } from '../data/productsCatalog';
 import {
   HERO_MEDIA,
   INDUSTRY_DETAILS,
   INSIGHTS_ARTICLES,
-  INTEGRATED_ENGINEERING_SOLUTIONS,
-  PALAPA_DOMAINS,
   PALAPA_MEDIA,
   SITE_COPY,
   SOLUTION_PILLARS,
   TECHNOLOGY_CATEGORIES,
 } from '../data/valnusaContent';
 import {
+  INDUSTRY_VERTICALS,
   PALAPA_PLATFORM_URL,
+  SERVICE_MODULES,
   type IndustrySlug,
   type PalapaDomainId,
   type ServiceModuleId,
@@ -70,6 +77,9 @@ interface HomepageViewProps {
 const ABOUT_SHOWCASE_IMAGE =
   '/src/assets/images/service_engineering_solutions_1795848526940.jpg';
 
+const PRODUCTS_SHOWCASE_IMAGE =
+  '/src/assets/images/product_industrial_pumps_1795853988507.jpg';
+
 const SOLUTION_THUMB_MEDIA: Record<SolutionId, string> = {
   'engineering-solutions': '/src/assets/images/valnusa_engineering_banner_1795835883373.jpg',
   'maintenance-reliability':
@@ -91,19 +101,19 @@ const SOLUTION_TAGLINES: Record<SolutionId, { en: string; id: string }> = {
     id: 'Maksimalkan Ketersediaan Aset.',
   },
   'industrial-technology': {
-    en: 'Advanced. Reliable.',
-    id: 'Netral & Andal di Lapangan.',
+    en: 'Vendor-Neutral & Field Proven.',
+    id: 'Netral Merek & Andal.',
   },
   'digitalization-iiot': {
-    en: 'Connect. Analyze. Innovate.',
+    en: 'Connect. Analyze. Act Early.',
     id: 'Terhubung. Terukur. Cerdas.',
   },
   'automation-control': {
-    en: 'Automate. Control. Optimize.',
+    en: 'Automate. Control. Stabilize.',
     id: 'Otomatisasi & Kendali Presisi.',
   },
   'business-technical-advisory': {
-    en: 'Plan. Strategize. Grow.',
+    en: 'Feasibility, CAPEX & TCO Rigor.',
     id: 'Kelayakan Teknis & Bisnis.',
   },
 };
@@ -116,23 +126,80 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
 }) => {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [aboutImgFailed, setAboutImgFailed] = useState(false);
+  const [productsImgFailed, setProductsImgFailed] = useState(false);
   const [palapaImgFailed, setPalapaImgFailed] = useState(false);
   const [failedThumbIds, setFailedThumbIds] = useState<Record<string, boolean>>({});
+
+  // Section 10: Quick Contact & Inquiry Form state
+  const [quickName, setQuickName] = useState('');
+  const [quickEmail, setQuickEmail] = useState('');
+  const [quickIndustry, setQuickIndustry] = useState<string>(INDUSTRY_VERTICALS[0]);
+  const [quickTopic, setQuickTopic] = useState('Maintenance & Reliability Inquiry');
+  const [quickMessage, setQuickMessage] = useState('');
+  const [quickSubmitting, setQuickSubmitting] = useState(false);
+  const [quickFeedback, setQuickFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
   const copy = SITE_COPY[siteLang];
   const isId = siteLang === 'id';
 
-  const scrollToSolutions = () => {
-    const el = document.getElementById('explore-services');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  const featuredInsight =
+    INSIGHTS_ARTICLES.find((a) => a.featured && a.categoryId !== 'research-case-studies') ||
+    INSIGHTS_ARTICLES[0];
+  const caseMethodology =
+    INSIGHTS_ARTICLES.find((a) => a.categoryId === 'research-case-studies') ||
+    INSIGHTS_ARTICLES[INSIGHTS_ARTICLES.length - 1];
 
-  const featuredArticle = INSIGHTS_ARTICLES.find((a) => a.featured) || INSIGHTS_ARTICLES[0];
-  const recentArticles = INSIGHTS_ARTICLES.filter((a) => a.id !== featuredArticle.id).slice(0, 3);
+  const handleQuickInquirySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setQuickSubmitting(true);
+    setQuickFeedback(null);
+    try {
+      const resp = await fetch('/api/contact/inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: quickName,
+          email: quickEmail,
+          industry: quickIndustry,
+          topic: quickTopic,
+          message: quickMessage,
+        }),
+      });
+      const data = (await resp.json()) as { sent?: boolean; error?: string };
+      if (data.sent) {
+        setQuickFeedback({
+          ok: true,
+          text: isId
+            ? 'Pesan Anda telah dikirim ke valnusa.solutions@gmail.com.'
+            : 'Inquiry delivered to valnusa.solutions@gmail.com.',
+        });
+        setQuickMessage('');
+      } else {
+        setQuickFeedback({
+          ok: false,
+          text:
+            data.error ||
+            (isId
+              ? 'Server email SMTP_PASS belum aktif. Kirim email langsung ke valnusa.solutions@gmail.com atau buka halaman Kontak Lengkap.'
+              : 'SMTP_PASS is not configured on the server. Please email valnusa.solutions@gmail.com directly or open the full Contact page.'),
+        });
+      }
+    } catch {
+      setQuickFeedback({
+        ok: false,
+        text: isId
+          ? 'Koneksi terputus. Masukan Anda tetap tersimpan—silakan coba kembali.'
+          : 'Network unavailable. Your message inputs are preserved.',
+      });
+    } finally {
+      setQuickSubmitting(false);
+    }
+  };
 
   return (
     <div className="flex-1 bg-[#F6F9FC] dark:bg-[#070D19]">
       {/* ================================================================= */}
-      {/* A. HERO SECTION — FULL-BLEED INDUSTRIAL PLANT + CLEAN LEFT COPY   */}
+      {/* SECTION 2: HERO SECTION                                           */}
       {/* ================================================================= */}
       <section className="relative overflow-hidden bg-[#0D1A33] text-white">
         {!heroImgFailed && (
@@ -148,7 +215,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(96deg, rgba(13, 26, 51, 0.96) 0%, rgba(13, 26, 51, 0.90) 42%, rgba(13, 26, 51, 0.52) 74%, rgba(13, 26, 51, 0.28) 100%)',
+              'linear-gradient(96deg, rgba(13, 26, 51, 0.96) 0%, rgba(13, 26, 51, 0.90) 44%, rgba(13, 26, 51, 0.54) 76%, rgba(13, 26, 51, 0.30) 100%)',
           }}
           aria-hidden="true"
         />
@@ -162,48 +229,93 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
             </div>
 
             <h1 className="mt-3 font-display text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-tight leading-[1.12] text-white text-balance">
-              Industrial Technology &amp; Engineering Solutions
+              Industrial Maintenance &amp; Reliability Solutions
             </h1>
 
             <p className="mt-3.5 text-base sm:text-xl font-medium text-[#75D3F5] text-balance">
-              Integrated Intelligence for Industrial Excellence
+              {isId
+                ? 'Meningkatkan keandalan peralatan, kinerja pemeliharaan, dan integritas aset industri.'
+                : 'Improving equipment reliability, maintenance performance, and operational efficiency.'}
             </p>
 
             <p className="mt-3 text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
-              Intelligent assistance, strategic advisory, and engineering solutions for your business.
+              {isId
+                ? 'Menyatukan keahlian rekayasa, diagnostik pemeliharaan, peralatan industri netral merek, digitalisasi IIoT, dan asistensi Mr. Palapa.'
+                : 'Engineering expertise, asset reliability frameworks, industrial equipment, IIoT condition monitoring, and Mr. Palapa technical assistance.'}
             </p>
 
-            <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3.5">
+            <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
               <button
                 type="button"
-                onClick={scrollToSolutions}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[46px] text-sm font-semibold rounded-full bg-[#1686C8] text-white hover:bg-[#1272AC] shadow-sm transition-colors whitespace-nowrap"
+                onClick={() => onNavigateTab('solutions', { solutionId: null })}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[46px] text-sm font-semibold rounded-lg bg-[#1686C8] text-white hover:bg-[#1272AC] transition-colors whitespace-nowrap"
               >
-                {copy.hero.primaryCtaServices}
+                <span>{copy.hero.primaryCtaSolutions}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-              <a
-                href={PALAPA_PLATFORM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[46px] text-sm font-semibold rounded-full border border-white/40 bg-[#0D1A33]/65 backdrop-blur-sm text-white hover:bg-white/15 transition-colors whitespace-nowrap"
+
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigateTab('products', {
+                    hubTab: 'products',
+                    productsFocus: { section: 'individual' },
+                  })
+                }
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[46px] text-sm font-semibold rounded-lg border border-white/35 bg-[#0D1A33]/75 text-white hover:bg-white/15 transition-colors whitespace-nowrap"
               >
-                <Sparkles className="w-4 h-4 text-[#38BDF8]" />
-                <span>{copy.hero.primaryCtaPalapa}</span>
-                <ArrowUpRight className="w-4 h-4 text-[#75D3F5]" />
-              </a>
+                <Package className="w-4 h-4 text-[#75D3F5]" />
+                <span>{copy.hero.primaryCtaProducts}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab('contact')}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[46px] text-sm font-semibold rounded-lg border border-white/25 bg-white/10 text-white hover:bg-white/20 transition-colors whitespace-nowrap"
+              >
+                <Mail className="w-4 h-4 text-[#75D3F5]" />
+                <span>{copy.hero.primaryCtaContact}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Grounded Capability Focus Strip (non-fabricated structural pillars) */}
+          <div className="mt-10 pt-6 border-t border-white/15 grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl text-xs">
+            <div className="flex items-center gap-2.5 text-slate-200">
+              <Wrench className="w-4 h-4 text-[#38BDF8] shrink-0" />
+              <span className="font-medium">
+                {isId ? 'Solusi Pemeliharaan' : 'Maintenance Solutions'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5 text-slate-200">
+              <ShieldCheck className="w-4 h-4 text-[#38BDF8] shrink-0" />
+              <span className="font-medium">
+                {isId ? 'Keandalan Aset' : 'Asset Reliability'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5 text-slate-200">
+              <Cpu className="w-4 h-4 text-[#38BDF8] shrink-0" />
+              <span className="font-medium">
+                {isId ? 'Digitalisasi & IIoT' : 'IIoT & Condition Monitoring'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5 text-slate-200">
+              <Compass className="w-4 h-4 text-[#38BDF8] shrink-0" />
+              <span className="font-medium">
+                {isId ? 'Dukungan Rekayasa' : 'Engineering Support'}
+              </span>
             </div>
           </div>
         </div>
       </section>
 
       {/* ================================================================= */}
-      {/* B. ABOUT VALNUSA — 2-COLUMN EDITORIAL + INDUSTRIAL SHOWCASE       */}
+      {/* SECTION 3: ABOUT VALNUSA                                          */}
       {/* ================================================================= */}
       <section className="bg-white dark:bg-slate-900 border-b border-[#DCE4EE] dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div className="lg:col-span-6 space-y-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+            <div className="lg:col-span-6 flex flex-col justify-center space-y-4">
               <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
                 <span className="w-6 h-0.5 bg-[#1686C8] dark:bg-[#38BDF8]" aria-hidden="true" />
                 <span>{isId ? 'Tentang VALNUSA' : 'About VALNUSA'}</span>
@@ -218,14 +330,14 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
               </p>
 
               <div className="text-xs font-semibold text-[#101E3A] dark:text-slate-200">
-                Values of Nusantara &middot;{' '}
+                Values of Nusantara <span aria-hidden="true">·</span>{' '}
                 <span className="text-[#1686C8] dark:text-[#38BDF8]">
                   Think Big. Start Small. Build to Last.
                 </span>
               </div>
 
-              <div className="pt-2 grid grid-cols-3 gap-4 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-2.5 pt-2">
+              <div className="pt-3 grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-lg bg-[#EAF4FB] dark:bg-slate-800 text-[#1686C8] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
                     <Settings2 className="w-4 h-4" />
                   </div>
@@ -234,7 +346,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2.5 pt-2">
+                <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-lg bg-[#EAF4FB] dark:bg-slate-800 text-[#1686C8] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
                     <Lightbulb className="w-4 h-4" />
                   </div>
@@ -243,7 +355,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2.5 pt-2">
+                <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-lg bg-[#EAF4FB] dark:bg-slate-800 text-[#1686C8] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
                     <Handshake className="w-4 h-4" />
                   </div>
@@ -253,13 +365,13 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
                 </div>
               </div>
 
-              <div className="pt-1">
+              <div className="pt-2">
                 <button
                   type="button"
                   onClick={() => onNavigateTab('about')}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline min-h-[36px]"
                 >
-                  {isId ? 'Pelajari Tentang VALNUSA' : 'Explore About Us'}
+                  {isId ? 'Pelajari Profil VALNUSA' : 'Explore About VALNUSA'}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -268,8 +380,8 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
             <div className="lg:col-span-6">
               <button
                 type="button"
-                onClick={() => onNavigateTab('products', { hubTab: 'overview', productsFocus: null })}
-                className="group relative block w-full text-left aspect-video rounded-xl overflow-hidden border border-[#DCE4EE] dark:border-slate-700 bg-[#101E3A] shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1686C8]"
+                onClick={() => onNavigateTab('about')}
+                className="group relative block w-full h-full min-h-[260px] text-left rounded-xl overflow-hidden border border-[#DCE4EE] dark:border-slate-700 bg-[#101E3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1686C8]"
               >
                 {!aboutImgFailed ? (
                   <img
@@ -285,25 +397,25 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center p-6 text-xs text-[#75D3F5]">
-                    VALNUSA · Industrial Technology &amp; Engineering Solutions
+                    VALNUSA · Industrial Maintenance &amp; Reliability Solutions
                   </div>
                 )}
                 <div
-                  className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#101E3A]/90 via-[#101E3A]/45 to-transparent flex items-end justify-between gap-3"
+                  className="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-[#101E3A]/95 via-[#101E3A]/55 to-transparent flex items-end justify-between gap-3"
                   aria-hidden="true"
                 >
                   <div>
                     <div className="text-[11px] font-mono uppercase tracking-wider text-[#75D3F5]">
-                      VALNUSA ECOSYSTEM
+                      VALUES OF NUSANTARA
                     </div>
-                    <div className="text-xs sm:text-sm font-semibold text-white">
+                    <div className="text-sm font-semibold text-white">
                       {isId
-                        ? 'Produk, Teknologi & Solusi Rekayasa Terpadu'
-                        : 'Industrial Equipment, Technology & Engineering Systems'}
+                        ? 'Profil Perusahaan, Filosofi & Pilar Ekosistem'
+                        : 'Corporate Identity, Philosophy & Engineering Architecture'}
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-[#1686C8] px-3 py-1.5 rounded-lg shrink-0 group-hover:bg-[#1272AC] transition-colors">
-                    {isId ? 'Jelajahi' : 'Explore'}
+                    {isId ? 'Profil' : 'Read More'}
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
@@ -314,17 +426,14 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
       </section>
 
       {/* ================================================================= */}
-      {/* C. CORE SOLUTIONS SHOWCASE (6 HORIZONTAL THUMBNAIL CARDS 3×2)     */}
+      {/* SECTION 4: SOLUTIONS (6 CORE PILLARS 3×2)                         */}
       {/* ================================================================= */}
-      <section
-        id="explore-services"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14"
-      >
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="max-w-2xl">
             <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
               <span className="w-6 h-0.5 bg-[#1686C8] dark:bg-[#38BDF8]" aria-hidden="true" />
-              <span>{isId ? 'Solusi Kami' : 'Our Solutions'}</span>
+              <span>{copy.nav.solutions}</span>
             </div>
             <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#101E3A] dark:text-white text-balance">
               {copy.sections.solutionsTitle}
@@ -354,7 +463,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
                 key={pillar.id}
                 type="button"
                 onClick={() => onNavigateTab('solutions', { solutionId: pillar.id })}
-                className="group text-left bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-2.5 flex items-center gap-3.5 hover:border-[#1686C8] dark:hover:border-[#38BDF8] hover:shadow-md transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1686C8] min-h-[96px]"
+                className="group text-left bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-2.5 flex items-center gap-3.5 hover:border-[#1686C8] dark:hover:border-[#38BDF8] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1686C8] min-h-[96px]"
               >
                 <div className="w-28 sm:w-32 h-20 rounded-lg overflow-hidden shrink-0 bg-[#101E3A] relative">
                   {!thumbFailed ? (
@@ -391,104 +500,228 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
       </section>
 
       {/* ================================================================= */}
-      {/* D. MEET PALAPA — SEPARATE AI PLATFORM (mr-palapa.ai.studio)       */}
+      {/* SECTION 5: PRODUCTS (EQUIPMENT & INTEGRATED SKID SYSTEMS)         */}
       {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-        <div className="relative bg-[#101E3A] text-white rounded-2xl overflow-hidden border border-[#1E335A] shadow-sm">
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-            {/* Atmospheric Left Core Visual */}
-            <div className="lg:col-span-4 relative h-40 lg:h-full min-h-[168px] bg-[#0B162C]">
-              {!palapaImgFailed ? (
-                <img
-                  src={PALAPA_MEDIA.src}
-                  alt={PALAPA_MEDIA.alt}
-                  referrerPolicy="no-referrer"
-                  onError={() => setPalapaImgFailed(true)}
-                  className="w-full h-full object-cover opacity-90"
+      <section className="bg-white dark:bg-slate-900 border-y border-[#DCE4EE] dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
+            <div className="max-w-3xl">
+              <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
+                <span className="w-6 h-0.5 bg-[#1686C8] dark:bg-[#38BDF8]" aria-hidden="true" />
+                <span>{copy.nav.products}</span>
+              </div>
+              <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#101E3A] dark:text-white text-balance">
+                {copy.sections.productsTitle}
+              </h2>
+              <p className="mt-1.5 text-sm text-[#526477] dark:text-slate-300 leading-relaxed">
+                {copy.sections.productsDesc}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                onNavigateTab('products', {
+                  hubTab: 'products',
+                  productsFocus: { section: 'individual' },
+                })
+              }
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start sm:self-auto min-h-[40px]"
+            >
+              {isId ? 'Buka Katalog Produk' : 'Browse Full Catalog'}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Visual Featured Equipment Card */}
+            <div className="lg:col-span-5 rounded-xl overflow-hidden border border-[#DCE4EE] dark:border-slate-800 bg-[#101E3A] text-white flex flex-col justify-between">
+              <div className="relative h-48 sm:h-56 overflow-hidden bg-[#0B162C]">
+                {!productsImgFailed ? (
+                  <img
+                    src={PRODUCTS_SHOWCASE_IMAGE}
+                    alt={
+                      isId
+                        ? 'Katalog pompa sentrifugal dan paket skid industri VALNUSA'
+                        : 'Industrial centrifugal pumps and process equipment catalog'
+                    }
+                    referrerPolicy="no-referrer"
+                    onError={() => setProductsImgFailed(true)}
+                    className="w-full h-full object-cover opacity-90"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center p-6 text-xs text-[#75D3F5]">
+                    VALNUSA Industrial Equipment Catalog
+                  </div>
+                )}
+                <div
+                  className="absolute inset-0 bg-gradient-to-t from-[#101E3A] via-transparent to-transparent"
+                  aria-hidden="true"
                 />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center p-6 text-xs text-[#75D3F5]">
-                  PALAPA — Mr. Palapa (mr-palapa.ai.studio)
+              </div>
+              <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <div className="text-[11px] font-mono text-[#38BDF8]">
+                    VENDOR-NEUTRAL HARDWARE &amp; SKIDS
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-white">
+                    {isId
+                      ? '9 Kategori Peralatan & Workbench Skid 4-Lapisan'
+                      : '9 Equipment Categories & 4-Layer Skid Workbench'}
+                  </h3>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {isId
+                      ? 'Setiap produk dilengkapi standar API/ASME/ISO/IEC, antarmuka mekanikal & kontrol, serta formulir RFQ komersial.'
+                      : 'Every product line specifies applicable API/ASME/ISO/IEC standards, piping & control interfaces, and commercial RFQ support.'}
+                  </p>
                 </div>
-              )}
-              <div
-                className="hidden lg:block absolute inset-y-0 right-0 w-24"
-                style={{
-                  background: 'linear-gradient(90deg, rgba(16, 30, 58, 0) 0%, #101E3A 100%)',
-                }}
-                aria-hidden="true"
-              />
+                <div className="pt-2 flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigateTab('products', {
+                        hubTab: 'products',
+                        productsFocus: { section: 'individual' },
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold rounded-lg bg-[#1686C8] text-white hover:bg-[#1272AC] transition-colors"
+                  >
+                    <Package className="w-3.5 h-3.5" />
+                    {isId ? '48 Produk Industri' : '48 Product Lines'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigateTab('products', {
+                        hubTab: 'integrated',
+                        productsFocus: { section: 'skid-builder' },
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold rounded-lg border border-white/25 bg-white/10 text-white hover:bg-white/15 transition-colors"
+                  >
+                    <Layers className="w-3.5 h-3.5 text-[#38BDF8]" />
+                    {isId ? '18 Sistem Skid' : '18 Skid Packages'}
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* Center Narrative + White Pill CTA -> https://mr-palapa.ai.studio */}
-            <div className="lg:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-                <div className="space-y-1.5 max-w-xl">
-                  <div className="text-[11px] font-semibold tracking-wider uppercase text-[#75D3F5]">
-                    PALAPA · MR. PALAPA · MR-PALAPA.AI.STUDIO
-                  </div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                    {copy.sections.gatewayTitle}
-                  </h2>
-                  <p className="text-xs sm:text-sm font-medium text-[#75D3F5]">
-                    {isId
-                      ? 'VALNUSA -> PALAPA -> PALAPA Mobile App (Mr. Palapa) · Platform AI Terpisah.'
-                      : 'VALNUSA -> PALAPA -> PALAPA Mobile App (Mr. Palapa) · Independent AI Platform.'}
-                  </p>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    {copy.sections.gatewayDesc}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <a
-                    href={PALAPA_PLATFORM_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[46px] text-sm font-semibold rounded-full bg-white text-[#101E3A] hover:bg-[#EAF4FB] transition-colors whitespace-nowrap"
-                  >
-                    {isId ? 'Buka PALAPA' : 'Open PALAPA'}
-                    <ArrowUpRight className="w-4 h-4" />
-                  </a>
-                  <a
-                    href={PALAPA_PLATFORM_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={copy.nav.consultation}
-                    title="https://mr-palapa.ai.studio"
-                    className="inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#1686C8] text-white hover:bg-[#1272AC] transition-colors shrink-0"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                  </a>
-                </div>
-              </div>
-
-              {/* 6 Unified PALAPA Domains Quick Links -> mr-palapa.ai.studio */}
-              <div className="pt-4 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-                {PALAPA_DOMAINS.map((dom) => (
-                  <a
-                    key={dom.id}
-                    href={PALAPA_PLATFORM_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-left px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-colors min-h-[44px] block"
-                  >
-                    <div className="font-mono text-[10px] text-[#38BDF8]">{dom.code}</div>
-                    <div className="text-[11px] font-semibold text-white truncate">
-                      {dom.shortTitle[siteLang]}
+            {/* 9 Equipment Category Cards */}
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {INDIVIDUAL_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() =>
+                    onNavigateTab('products', {
+                      hubTab: 'products',
+                      productsFocus: { individualCategoryId: cat.id },
+                    })
+                  }
+                  className="text-left rounded-xl border border-[#DCE4EE] dark:border-slate-800 bg-[#F6F9FC] dark:bg-slate-950 p-4 hover:border-[#1686C8] dark:hover:border-[#38BDF8] transition-colors flex flex-col justify-between min-h-[104px]"
+                >
+                  <div>
+                    <div className="font-display text-sm font-bold text-[#101E3A] dark:text-white leading-snug">
+                      {cat.name[siteLang]}
                     </div>
-                  </a>
-                ))}
-              </div>
+                    <p className="mt-1 text-[11px] text-[#526477] dark:text-slate-400 line-clamp-2 leading-relaxed">
+                      {cat.description[siteLang]}
+                    </p>
+                  </div>
+                  <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1686C8] dark:text-[#38BDF8]">
+                    {isId ? 'Jelajahi Kategori' : 'View Equipment'}
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
       {/* ================================================================= */}
-      {/* E. INDUSTRIES WE SERVE (8 DEDICATED SECTORS)                      */}
+      {/* SECTION 6: SERVICES (5 CORE SERVICE MODULES)                      */}
       {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
+              <span className="w-6 h-0.5 bg-[#1686C8] dark:bg-[#38BDF8]" aria-hidden="true" />
+              <span>{copy.nav.services}</span>
+            </div>
+            <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#101E3A] dark:text-white text-balance">
+              {copy.sections.servicesTitle}
+            </h2>
+            <p className="mt-1.5 text-sm text-[#526477] dark:text-slate-300 leading-relaxed">
+              {copy.sections.servicesDesc}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('services')}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start sm:self-auto min-h-[40px]"
+          >
+            {copy.sections.viewAll}
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {SERVICE_MODULES.map((svc, idx) => (
+            <div
+              key={svc.id}
+              className={`bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between ${
+                idx === 0 ? 'lg:col-span-2' : ''
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 text-xs text-[#526477] dark:text-slate-400">
+                  <span className="font-mono font-semibold text-[#1686C8] dark:text-[#38BDF8]">
+                    0{idx + 1}. {svc.shortTitle}
+                  </span>
+                  <span>{svc.scope.length} {isId ? 'ruang lingkup' : 'capabilities'}</span>
+                </div>
+                <h3 className="mt-2 font-display text-lg font-bold text-[#101E3A] dark:text-white">
+                  {svc.title}
+                </h3>
+                <p className="mt-1.5 text-xs sm:text-sm text-[#526477] dark:text-slate-300 leading-relaxed">
+                  {svc.description}
+                </p>
+                <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#526477] dark:text-slate-400">
+                  {svc.scope.slice(0, idx === 0 ? 4 : 3).map((item) => (
+                    <span key={item}>· {item}</span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('services')}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline"
+                >
+                  {copy.sections.exploreService}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <a
+                  href={PALAPA_PLATFORM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#101E3A] dark:text-slate-200 hover:text-[#1686C8]"
+                >
+                  <Briefcase className="w-3.5 h-3.5 text-[#1686C8]" />
+                  <span>PALAPA</span>
+                  <ArrowUpRight className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* SECTION 7: INDUSTRIES WE SERVE (8 STRATEGIC SECTORS 4×2)          */}
+      {/* ================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16">
         <div className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
             <div>
@@ -519,7 +752,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
                 key={sector.slug}
                 type="button"
                 onClick={() => onNavigateTab('industries', { industrySlug: sector.slug })}
-                className="text-left p-4 rounded-lg border border-[#DCE4EE] dark:border-slate-800 bg-[#F6F9FC] dark:bg-slate-950 hover:border-[#1686C8] dark:hover:border-[#38BDF8] transition-colors flex flex-col justify-between min-h-[96px]"
+                className="text-left p-4 rounded-lg border border-[#DCE4EE] dark:border-slate-800 bg-[#F6F9FC] dark:bg-slate-950 hover:border-[#1686C8] dark:hover:border-[#38BDF8] transition-colors flex flex-col justify-between min-h-[100px]"
               >
                 <div>
                   <div className="text-sm font-bold text-[#101E3A] dark:text-white leading-snug">
@@ -540,254 +773,251 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
       </section>
 
       {/* ================================================================= */}
-      {/* F. PRODUCTS & TECHNOLOGIES (3-PILLAR ARCHITECTURAL SEPARATION)    */}
+      {/* SECTION 8: PROJECTS (VERIFIED REFERENCES & 4-STAGE EXECUTION)     */}
       {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-          <div>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8]">
-              <Package className="w-4 h-4" />
-              <span>{copy.nav.productsAndTech}</span>
-            </div>
-            <h2 className="mt-1 font-display text-xl sm:text-2xl font-bold text-[#101E3A] dark:text-white">
-              {copy.sections.productsTitle}
-            </h2>
-            <p className="mt-1 text-xs sm:text-sm text-[#526477] dark:text-slate-300 max-w-3xl">
-              {copy.sections.productsDesc}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigateTab('products', { hubTab: 'overview', productsFocus: null })}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start sm:self-auto"
-          >
-            {copy.sections.viewAll}
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {/* Pillar A: Industrial Products */}
-          <div className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-6 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
-                  A · INDUSTRIAL PRODUCTS
-                </span>
-                <Package className="w-4 h-4 text-[#1686C8]" />
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16">
+        <div className="bg-[#101E3A] text-white rounded-2xl p-6 sm:p-8 lg:p-10 space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/15 pb-6">
+            <div className="max-w-2xl">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
+                {copy.nav.projects} · THINK BIG. START SMALL. BUILD TO LAST.
               </div>
-              <h3 className="mt-2 font-display text-lg font-bold text-[#101E3A] dark:text-white">
-                {isId ? 'Katalog Peralatan & Komponen' : 'Industrial Equipment & Components'}
-              </h3>
-              <p className="mt-1.5 text-xs text-[#526477] dark:text-slate-300 leading-relaxed">
-                {isId
-                  ? '9 kategori dan 48 lini peralatan: Pompa, Kompresor, Heat Exchanger, Valve Industri & Kontrol, PSV, Instrumen, serta Filtrasi.'
-                  : '9 categories and 48 product lines across Rotating Equipment, Valves & Safety, Heat Exchangers, Instrumentation, and Conditioning.'}
+              <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-white text-balance">
+                {copy.sections.projectsTitle}
+              </h2>
+              <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                {copy.sections.projectsDesc}
               </p>
             </div>
             <button
               type="button"
-              onClick={() =>
-                onNavigateTab('products', {
-                  hubTab: 'products',
-                  productsFocus: { section: 'individual' },
-                })
-              }
-              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start min-h-[36px]"
+              onClick={() => onNavigateTab('projects')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] text-xs font-semibold rounded-lg bg-[#1686C8] text-white hover:bg-[#1272AC] transition-colors whitespace-nowrap self-start"
             >
-              {isId ? 'Jelajahi Produk Industri' : 'Explore Industrial Products'}
+              {isId ? 'Lihat Halaman Proyek' : 'Explore Projects Framework'}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* Pillar B: Industrial Technologies */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {[
+              {
+                step: '01',
+                title: isId ? 'Diagnostik & Scoping' : 'Diagnostic & Scoping',
+                desc: isId
+                  ? 'Validasi gejala, kekritisan aset, dan parameter ukur lapangan.'
+                  : 'Baseline asset criticality, symptom separation, and site measurements.',
+              },
+              {
+                step: '02',
+                title: isId ? 'Desain & Sizing' : 'Equipment & System Design',
+                desc: isId
+                  ? 'Seleksi netral merek dan analisis CAPEX/OPEX/TCO.'
+                  : 'Vendor-neutral sizing, 4-layer skid engineering, and ROI models.',
+              },
+              {
+                step: '03',
+                title: isId ? 'Implementasi Pilot' : 'Pilot Integration',
+                desc: isId
+                  ? 'Pemasangan sensor CBM, perbaikan mekanikal, dan integrasi aman OT.'
+                  : 'Phased reliability upgrades, CBM deployment, and OT-safe telemetry.',
+              },
+              {
+                step: '04',
+                title: isId ? 'Komisioning & Handover' : 'Commissioning & Support',
+                desc: isId
+                  ? 'Verifikasi kinerja aktual dan dokumentasi di VALNUSA Workspace.'
+                  : 'Performance verification, SOP formalization, and PDF deliverables.',
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="rounded-xl bg-white/5 border border-white/10 p-4 space-y-1.5"
+              >
+                <div className="font-mono text-xs font-bold text-[#38BDF8]">PHASE {item.step}</div>
+                <div className="font-display text-sm font-bold text-white">{item.title}</div>
+                <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-start gap-2.5 text-xs text-slate-300 pt-1">
+            <ShieldCheck className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />
+            <span>
+              {isId
+                ? 'VALNUSA hanya menerbitkan referensi proyek klien yang telah diverifikasi dan disetujui—tanpa klaim metrik atau logo klien fiktif.'
+                : 'VALNUSA publishes only verified, client-authorized project references—zero fabricated logos, percentages, or mock case metrics.'}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* SECTION 9: RESOURCES (TECHNOLOGIES / INSIGHTS / CASE STUDIES)     */}
+      {/* ================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8]">
+              <BookOpen className="w-4 h-4" />
+              <span>{copy.nav.resourcesNav}</span>
+            </div>
+            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#101E3A] dark:text-white text-balance">
+              {copy.sections.resourcesTitle}
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-[#526477] dark:text-slate-300 max-w-3xl">
+              {copy.sections.resourcesDesc}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('resources')}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start sm:self-auto min-h-[40px]"
+          >
+            {isId ? 'Buka Semua Sumber Daya' : 'Explore All Resources'}
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* 3 Exact Resources Cards matching Resources Sub-Architecture */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* 1. Technologies */}
           <div className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-6 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
-                  B · INDUSTRIAL TECHNOLOGIES
-                </span>
-                <Cpu className="w-4 h-4 text-[#1686C8]" />
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8]">
+                <span>01 · TECHNOLOGIES</span>
+                <Cpu className="w-4 h-4" />
               </div>
               <h3 className="mt-2 font-display text-lg font-bold text-[#101E3A] dark:text-white">
-                {isId ? 'Teknologi Pemantauan, AI & Otomasi' : 'Monitoring, Predictive AI & Smart Automation'}
+                {copy.sections.technologiesTitle}
               </h3>
-              <ul className="mt-2 space-y-1 text-xs text-[#526477] dark:text-slate-300">
+              <ul className="mt-3 space-y-1.5 text-xs text-[#526477] dark:text-slate-300">
                 {TECHNOLOGY_CATEGORIES.map((tc) => (
-                  <li key={tc.id} className="flex items-center gap-2">
-                    <span className="w-1 h-1 rounded-full bg-[#38BDF8] shrink-0" />
-                    <span>{tc.name[siteLang]}</span>
-                  </li>
+                  <li key={tc.id}>· {tc.name[siteLang]}</li>
                 ))}
               </ul>
             </div>
             <button
               type="button"
-              onClick={() => onNavigateTab('products', { hubTab: 'technologies' })}
-              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start min-h-[36px]"
+              onClick={() => onNavigateTab('technologies')}
+              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start"
             >
-              {isId ? 'Jelajahi Teknologi Industri' : 'Explore Industrial Technologies'}
+              {isId ? 'Jelajahi Teknologi' : 'Explore Technologies'}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* Pillar C: Integrated Engineering Solutions */}
+          {/* 2. Insights */}
           <div className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-6 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
-                  C · INTEGRATED SOLUTIONS
-                </span>
-                <Layers className="w-4 h-4 text-[#1686C8]" />
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8]">
+                <span>02 · INSIGHTS</span>
+                <BookOpen className="w-4 h-4" />
               </div>
               <h3 className="mt-2 font-display text-lg font-bold text-[#101E3A] dark:text-white">
-                {isId ? 'Solusi Rekayasa & Paket Skid Terpadu' : 'Integrated Engineering & Skid Packages'}
+                {featuredInsight.title[siteLang]}
               </h3>
-              <p className="mt-1.5 text-xs text-[#526477] dark:text-slate-300 leading-relaxed">
-                {isId
-                  ? `${INTEGRATED_ENGINEERING_SOLUTIONS.length} solusi gabungan produk + teknologi serta 18 sistem skid dengan 4-Layer Skid Workbench.`
-                  : `${INTEGRATED_ENGINEERING_SOLUTIONS.length} engineered Product + Technology bridge solutions plus 18 skid packages & 4-Layer Workbench.`}
+              <p className="mt-2 text-xs text-[#526477] dark:text-slate-300 line-clamp-3 leading-relaxed">
+                {featuredInsight.summary[siteLang]}
               </p>
             </div>
             <button
               type="button"
-              onClick={() =>
-                onNavigateTab('products', {
-                  hubTab: 'integrated',
-                  productsFocus: { section: 'systems' },
-                })
-              }
-              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start min-h-[36px]"
+              onClick={() => onNavigateTab('insights', { articleId: featuredInsight.id })}
+              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start"
             >
-              {isId ? 'Jelajahi Solusi Terintegrasi' : 'Explore Integrated Solutions'}
+              {isId ? 'Baca Wawasan Teknis' : 'Read Technical Insights'}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* 3. Case Studies */}
+          <div className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-6 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8]">
+                <span>03 · CASE STUDIES</span>
+                <FileSearch className="w-4 h-4" />
+              </div>
+              <h3 className="mt-2 font-display text-lg font-bold text-[#101E3A] dark:text-white">
+                {caseMethodology.title[siteLang]}
+              </h3>
+              <p className="mt-2 text-xs text-[#526477] dark:text-slate-300 line-clamp-3 leading-relaxed">
+                {caseMethodology.summary[siteLang]}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('case-studies')}
+              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start"
+            >
+              {isId ? 'Buka Studi Kasus' : 'Open Case Studies'}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
-      </section>
 
-      {/* ================================================================= */}
-      {/* G. KNOWLEDGE CENTER PREVIEW (FEATURED + RECENT ARTICLES)          */}
-      {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-          <div>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8]">
-              <BookOpen className="w-4 h-4" />
-              <span>{copy.nav.knowledgeCenter}</span>
+        {/* Independent PALAPA Platform & VALNUSA Workspace Strip */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-6 bg-[#101E3A] text-white rounded-xl overflow-hidden border border-[#1E335A] flex flex-col sm:flex-row">
+            <div className="sm:w-44 relative bg-[#0B162C] shrink-0 flex items-end justify-center overflow-hidden min-h-[150px]">
+              {!palapaImgFailed && (
+                <img
+                  src={PALAPA_MEDIA.src}
+                  alt={PALAPA_MEDIA.alt}
+                  referrerPolicy="no-referrer"
+                  onError={() => setPalapaImgFailed(true)}
+                  className="absolute inset-0 w-full h-full object-cover opacity-45"
+                />
+              )}
+              <img
+                src="/assets/aistudio/mr-palapa-welcome.png"
+                alt="Mr. Palapa — AI Industrial Assistant"
+                referrerPolicy="no-referrer"
+                className="relative z-10 h-36 w-auto object-contain object-bottom pt-2"
+              />
             </div>
-            <h2 className="mt-1 font-display text-xl sm:text-2xl font-bold text-[#101E3A] dark:text-white">
-              {copy.sections.insightsTitle}
-            </h2>
-            <p className="mt-1 text-xs sm:text-sm text-[#526477] dark:text-slate-300">
-              {copy.sections.insightsDesc}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigateTab('insights', { articleId: null })}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start sm:self-auto"
-          >
-            {copy.sections.viewAll}
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Featured Article */}
-          <article className="lg:col-span-5 bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-6 flex flex-col justify-between">
-            <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
-                {featuredArticle.category[siteLang]} · {featuredArticle.readTime}
-              </div>
-              <h3 className="mt-2 font-display text-lg font-bold text-[#101E3A] dark:text-white leading-snug">
-                {featuredArticle.title[siteLang]}
-              </h3>
-              <p className="mt-2.5 text-xs sm:text-sm text-[#526477] dark:text-slate-300 leading-relaxed">
-                {featuredArticle.summary[siteLang]}
-              </p>
-            </div>
-            <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => onNavigateTab('insights', { articleId: featuredArticle.id })}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline"
-              >
-                {isId ? 'Baca Artikel' : 'Read Article'}
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-              <a
-                href={PALAPA_PLATFORM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#101E3A] dark:text-slate-200 hover:text-[#1686C8]"
-              >
-                {copy.sections.talkToPalapa}
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          </article>
-
-          {/* 3 Recent Articles */}
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {recentArticles.map((art) => (
-              <article
-                key={art.id}
-                className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="text-[11px] font-semibold text-[#1686C8] dark:text-[#38BDF8]">
-                    {art.category[siteLang]}
-                  </div>
-                  <h3 className="mt-1.5 font-display text-sm font-bold text-[#101E3A] dark:text-white leading-snug">
-                    {art.title[siteLang]}
-                  </h3>
-                  <p className="mt-2 text-xs text-[#526477] dark:text-slate-400 line-clamp-3 leading-relaxed">
-                    {art.summary[siteLang]}
-                  </p>
+            <div className="p-5 sm:p-6 flex flex-col justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-[#38BDF8]">
+                  PALAPA · MR-PALAPA.AI.STUDIO
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('insights', { articleId: art.id })}
-                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline self-start"
-                >
-                  {isId ? 'Baca' : 'Read'}
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ================================================================= */}
-      {/* H. VALNUSA WORKSPACE ENTRY & CONTACT / PARTNERSHIP CTA            */}
-      {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 space-y-5">
-        {/* VALNUSA Workspace Gateway Strip */}
-        <div className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-6 sm:p-8">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
-                VALNUSA WORKSPACE
+                <h3 className="mt-1 font-display text-lg font-bold text-white">
+                  {copy.sections.gatewayTitle}
+                </h3>
+                <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
+                  {copy.sections.gatewayDesc}
+                </p>
               </div>
-              <h2 className="mt-1 font-display text-xl font-bold text-[#101E3A] dark:text-white">
-                {isId
-                  ? 'Ruang Kerja Digital untuk Insinyur & Pengambil Keputusan'
-                  : 'Unified Engineering & Advisory Workspace'}
-              </h2>
-              <p className="mt-1 text-xs sm:text-sm text-[#526477] dark:text-slate-300">
-                {isId
-                  ? 'Kelola sesi Mr. Palapa (PALAPA), kalkulator teknik & ROI, proyek tersimpan, dokumen, serta Studio Laporan PDF dalam satu portal terautentikasi.'
-                  : 'Access Mr. Palapa (PALAPA) consultations, deterministic equipment & ROI calculators, saved projects, engineering documents, and formal PDF reporting.'}
-              </p>
+              <div>
+                <a
+                  href={PALAPA_PLATFORM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold rounded-lg bg-white text-[#101E3A] hover:bg-[#EAF4FB] transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#1686C8]" />
+                  <span>{isId ? 'Buka Platform PALAPA' : 'Launch PALAPA Platform'}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-3 shrink-0">
+          </div>
+
+          <div className="lg:col-span-6 bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
+                  VALNUSA DIGITAL WORKSPACE
+                </div>
+                <h3 className="mt-1 font-display text-lg font-bold text-[#101E3A] dark:text-white">
+                  {isId ? 'Kalkulator Teknik, ROI & Studio Laporan PDF' : 'Calculators, Asset Workspace & PDF Studio'}
+                </h3>
+              </div>
               {isAuthenticated ? (
                 <button
                   type="button"
                   onClick={() => onNavigateTab('digital-workspace')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-xs font-semibold rounded-lg bg-[#101E3A] text-white hover:bg-[#1686C8] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold rounded-lg bg-[#101E3A] text-white hover:bg-[#1686C8] transition-colors shrink-0 self-start"
                 >
                   {copy.sections.openWorkspace}
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -796,105 +1026,160 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
                 <button
                   type="button"
                   onClick={onSignIn}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-xs font-semibold rounded-lg bg-[#1686C8] text-white hover:bg-[#1272AC] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold rounded-lg bg-[#1686C8] text-white hover:bg-[#1272AC] transition-colors shrink-0 self-start"
                 >
-                  {isId ? 'Masuk ke VALNUSA Workspace' : 'Login to VALNUSA Workspace'}
+                  {isId ? 'Masuk Workspace' : 'Login Workspace'}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
-          </div>
 
-          <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button
-              type="button"
-              onClick={() => onNavigateTab('calculators')}
-              className="text-left rounded-lg border border-[#DCE4EE] dark:border-slate-800 bg-[#F6F9FC] dark:bg-slate-950 hover:border-[#1686C8] p-4 transition-colors flex items-start gap-3 min-h-[44px]"
-            >
-              <Calculator className="w-4 h-4 text-[#1686C8] shrink-0 mt-0.5" />
-              <div>
-                <div className="text-xs font-bold text-[#101E3A] dark:text-white">
-                  {copy.sections.openWorkbench}
-                </div>
-                <p className="mt-1 text-[11px] text-[#526477] dark:text-slate-400 leading-relaxed">
-                  {isId
-                    ? 'Pompa, Kompresor, Control Valve, PSV, Heat Exchanger, Beban Skid & ROI/TCO.'
-                    : 'Pumps, Compressors, Control Valves, PSV, Heat Exchangers, Skid Load & ROI/TCO.'}
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigateTab('reports')}
-              className="text-left rounded-lg border border-[#DCE4EE] dark:border-slate-800 bg-[#F6F9FC] dark:bg-slate-950 hover:border-[#1686C8] p-4 transition-colors flex items-start gap-3 min-h-[44px]"
-            >
-              <FileText className="w-4 h-4 text-[#1686C8] shrink-0 mt-0.5" />
-              <div>
-                <div className="text-xs font-bold text-[#101E3A] dark:text-white">
-                  {copy.sections.openReports}
-                </div>
-                <p className="mt-1 text-[11px] text-[#526477] dark:text-slate-400 leading-relaxed">
-                  {isId
-                    ? 'Susun laporan PDF putih bersih berstandar internasional & kirim via email.'
-                    : 'Generate clean white international-standard PDF reports & SMTP email delivery.'}
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigateTab('cases')}
-              className="text-left rounded-lg border border-[#DCE4EE] dark:border-slate-800 bg-[#F6F9FC] dark:bg-slate-950 hover:border-[#1686C8] p-4 transition-colors flex items-start gap-3 min-h-[44px]"
-            >
-              <FolderKanban className="w-4 h-4 text-[#1686C8] shrink-0 mt-0.5" />
-              <div>
-                <div className="text-xs font-bold text-[#101E3A] dark:text-white">
-                  {copy.sections.openConsultations}
-                </div>
-                <p className="mt-1 text-[11px] text-[#526477] dark:text-slate-400 leading-relaxed">
-                  {isId
-                    ? 'Buka kembali riwayat sesi konsultasi PALAPA dan kalkulasi tersimpan.'
-                    : 'Reopen saved PALAPA consultation threads and engineering calculation cases.'}
-                </p>
-              </div>
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('calculators')}
+                className="text-left rounded-lg border border-[#DCE4EE] dark:border-slate-800 bg-[#F6F9FC] dark:bg-slate-950 hover:border-[#1686C8] p-3 text-xs font-semibold text-[#101E3A] dark:text-white flex items-center gap-2"
+              >
+                <Calculator className="w-4 h-4 text-[#1686C8] shrink-0" />
+                <span className="truncate">{isId ? '7 Kalkulator' : '7 Calculators'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('reports')}
+                className="text-left rounded-lg border border-[#DCE4EE] dark:border-slate-800 bg-[#F6F9FC] dark:bg-slate-950 hover:border-[#1686C8] p-3 text-xs font-semibold text-[#101E3A] dark:text-white flex items-center gap-2"
+              >
+                <FileText className="w-4 h-4 text-[#1686C8] shrink-0" />
+                <span className="truncate">{isId ? 'Laporan PDF' : 'PDF Reports'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('cases')}
+                className="text-left rounded-lg border border-[#DCE4EE] dark:border-slate-800 bg-[#F6F9FC] dark:bg-slate-950 hover:border-[#1686C8] p-3 text-xs font-semibold text-[#101E3A] dark:text-white flex items-center gap-2"
+              >
+                <FolderKanban className="w-4 h-4 text-[#1686C8] shrink-0" />
+                <span className="truncate">{isId ? 'Riwayat Sesi' : 'Saved Cases'}</span>
+              </button>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Contact & Partnership CTA */}
-        <div className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-1.5 max-w-2xl">
+      {/* ================================================================= */}
+      {/* SECTION 10: CONTACT & INQUIRY                                     */}
+      {/* ================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+        <div className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 space-y-3">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8]">
               <Mail className="w-4 h-4" />
               <span>valnusa.solutions@gmail.com</span>
             </div>
-            <h2 className="font-display text-xl font-bold text-[#101E3A] dark:text-white">
+            <h2 className="font-display text-2xl font-bold text-[#101E3A] dark:text-white text-balance">
               {copy.sections.contactTitle}
             </h2>
-            <p className="text-xs sm:text-sm text-[#526477] dark:text-slate-300 leading-relaxed">
+            <p className="text-sm text-[#526477] dark:text-slate-300 leading-relaxed">
               {copy.sections.contactDesc}
             </p>
+            <div className="pt-2 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('contact')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-semibold rounded-lg border border-[#DCE4EE] dark:border-slate-700 text-[#101E3A] dark:text-white hover:border-[#1686C8]"
+              >
+                {isId ? 'Buka Formulir Kontak & RFQ Lengkap' : 'Open Full Contact & RFQ Page'}
+                <ArrowRight className="w-3.5 h-3.5 text-[#1686C8]" />
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigateTab('contact')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-xs font-semibold rounded-lg bg-[#101E3A] text-white hover:bg-[#1686C8] transition-colors whitespace-nowrap"
-            >
-              {copy.nav.contactPartnership}
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-            <a
-              href={PALAPA_PLATFORM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-xs font-semibold rounded-lg border border-[#DCE4EE] dark:border-slate-700 text-[#101E3A] dark:text-slate-200 hover:border-[#1686C8] transition-colors whitespace-nowrap"
-            >
-              {copy.sections.talkToPalapa}
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </a>
-          </div>
+
+          <form onSubmit={handleQuickInquirySubmit} className="lg:col-span-7 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                value={quickName}
+                onChange={(e) => setQuickName(e.target.value)}
+                placeholder={isId ? 'Nama Lengkap *' : 'Full Name *'}
+                aria-label={isId ? 'Nama Lengkap' : 'Full Name'}
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DCE4EE] dark:border-slate-700 bg-[#F6F9FC] dark:bg-slate-950 text-[#101E3A] dark:text-slate-100"
+              />
+              <input
+                type="email"
+                required
+                value={quickEmail}
+                onChange={(e) => setQuickEmail(e.target.value)}
+                placeholder={isId ? 'Email Bisnis *' : 'Business Email *'}
+                aria-label={isId ? 'Email Bisnis' : 'Business Email'}
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DCE4EE] dark:border-slate-700 bg-[#F6F9FC] dark:bg-slate-950 text-[#101E3A] dark:text-slate-100"
+              />
+              <select
+                value={quickIndustry}
+                onChange={(e) => setQuickIndustry(e.target.value)}
+                aria-label={isId ? 'Sektor Industri' : 'Industry Sector'}
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DCE4EE] dark:border-slate-700 bg-[#F6F9FC] dark:bg-slate-950 text-[#101E3A] dark:text-slate-100"
+              >
+                {INDUSTRY_VERTICALS.map((ind) => (
+                  <option key={ind} value={ind}>
+                    {ind}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={quickTopic}
+                onChange={(e) => setQuickTopic(e.target.value)}
+                placeholder={isId ? 'Topik Kebutuhan / RFQ' : 'Inquiry / RFQ Topic'}
+                aria-label={isId ? 'Topik' : 'Inquiry Topic'}
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DCE4EE] dark:border-slate-700 bg-[#F6F9FC] dark:bg-slate-950 text-[#101E3A] dark:text-slate-100"
+              />
+            </div>
+
+            <textarea
+              rows={3}
+              required
+              value={quickMessage}
+              onChange={(e) => setQuickMessage(e.target.value)}
+              placeholder={
+                isId
+                  ? 'Tuliskan kebutuhan teknik, daftar peralatan, atau topik kemitraan Anda...'
+                  : 'Describe your maintenance challenge, equipment RFQ scope, or consultation topic...'
+              }
+              aria-label={isId ? 'Pesan Kebutuhan' : 'Inquiry Details'}
+              className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DCE4EE] dark:border-slate-700 bg-[#F6F9FC] dark:bg-slate-950 text-[#101E3A] dark:text-slate-100"
+            />
+
+            {quickFeedback && (
+              <div
+                className={`p-3 rounded-lg text-xs border ${
+                  quickFeedback.ok
+                    ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300'
+                    : 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-300'
+                }`}
+              >
+                {quickFeedback.text}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[11px] text-[#526477] dark:text-slate-400">
+                {isId ? 'Tujuan email resmi: valnusa.solutions@gmail.com' : 'Recipient: valnusa.solutions@gmail.com'}
+              </span>
+              <button
+                type="submit"
+                disabled={quickSubmitting}
+                className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] text-xs font-semibold rounded-lg bg-[#1686C8] text-white hover:bg-[#1272AC] disabled:opacity-50 transition-colors"
+              >
+                <Send className="w-3.5 h-3.5" />
+                {quickSubmitting
+                  ? isId
+                    ? 'Mengirim...'
+                    : 'Sending...'
+                  : isId
+                  ? 'Kirim Pesan'
+                  : 'Send Inquiry'}
+              </button>
+            </div>
+          </form>
         </div>
       </section>
     </div>

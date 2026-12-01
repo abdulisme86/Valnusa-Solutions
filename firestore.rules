@@ -12,6 +12,15 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidMemberList(listVal) {
+      return listVal is list
+        && listVal.size() >= 1
+        && listVal.size() <= 50
+        && listVal[0] is string
+        && listVal[0].size() >= 1
+        && listVal[0].size() <= 128;
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -50,6 +59,22 @@ service cloud.firestore {
       );
     }
 
+    function roleDocPath(orgId) {
+      return /databases/$(database)/documents/user_roles/$(orgId + '_' + request.auth.uid);
+    }
+
+    function isOrgMember(orgId) {
+      return isVerifiedUser()
+        && isValidId(orgId)
+        && exists(roleDocPath(orgId))
+        && get(roleDocPath(orgId)).data.status == 'active';
+    }
+
+    function hasOrgRole(orgId, allowedRoles) {
+      return isOrgMember(orgId)
+        && get(roleDocPath(orgId)).data.role in allowedRoles;
+    }
+
     // --- Validation Blueprints ---
     function isValidUserPublic(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'defaultIndustry', 'preferredLanguage', 'createdAt', 'updatedAt'])
@@ -74,9 +99,174 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidOrganization(data, orgId) {
+      return data.keys().hasAll([
+          'orgId', 'name', 'code', 'industry', 'country', 'ownerUid',
+          'memberUids', 'isDemo', 'aiExternalTransferAllowed',
+          'confidentialAiPolicy', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orgId', 'name', 'code', 'industry', 'country', 'ownerUid',
+          'memberUids', 'isDemo', 'aiExternalTransferAllowed',
+          'confidentialAiPolicy', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.orgId == orgId
+        && isValidId(data.orgId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.industry is string && data.industry.size() >= 1 && data.industry.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && isValidId(data.ownerUid)
+        && isValidMemberList(data.memberUids)
+        && data.isDemo is bool
+        && data.aiExternalTransferAllowed is bool
+        && data.confidentialAiPolicy in ['redact_restricted', 'block_all_external']
+        && data.status in ['active', 'suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserRole(data, roleId) {
+      return data.keys().hasAll(['orgId', 'uid', 'displayLabel', 'role', 'status', 'grantedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['orgId', 'uid', 'displayLabel', 'role', 'status', 'grantedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.orgId)
+        && isValidId(data.uid)
+        && roleId == data.orgId + '_' + data.uid
+        && data.displayLabel is string && data.displayLabel.size() >= 1 && data.displayLabel.size() <= 120
+        && data.role in ['org_admin', 'plant_manager', 'engineer', 'operator', 'viewer']
+        && data.status in ['active', 'revoked']
+        && data.grantedBy == request.auth.uid
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlant(data) {
+      return data.keys().hasAll([
+          'orgId', 'memberUids', 'code', 'name', 'location', 'sector',
+          'operatingStatus', 'description', 'isDemo', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orgId', 'memberUids', 'code', 'name', 'location', 'sector',
+          'operatingStatus', 'description', 'isDemo', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.orgId)
+        && isValidMemberList(data.memberUids)
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 140
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 80
+        && data.operatingStatus in ['operational', 'turnaround', 'commissioning', 'standby']
+        && data.description is string && data.description.size() <= 1200
+        && data.isDemo is bool
+        && data.createdBy == request.auth.uid
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAsset(data) {
+      return data.keys().hasAll([
+          'orgId', 'plantId', 'memberUids', 'assetTag', 'name', 'category',
+          'equipmentType', 'manufacturerModel', 'criticality', 'conditionStatus',
+          'designSpecs', 'serviceMedium', 'notes', 'isDemo', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orgId', 'plantId', 'memberUids', 'assetTag', 'name', 'category',
+          'equipmentType', 'manufacturerModel', 'criticality', 'conditionStatus',
+          'designSpecs', 'serviceMedium', 'notes', 'isDemo', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.orgId)
+        && isValidId(data.plantId)
+        && isValidMemberList(data.memberUids)
+        && data.assetTag is string && data.assetTag.size() >= 1 && data.assetTag.size() <= 48
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.equipmentType is string && data.equipmentType.size() >= 1 && data.equipmentType.size() <= 120
+        && data.manufacturerModel is string && data.manufacturerModel.size() >= 1 && data.manufacturerModel.size() <= 140
+        && data.criticality in ['critical', 'essential', 'standard']
+        && data.conditionStatus in ['normal', 'attention', 'warning', 'offline']
+        && data.designSpecs is map && data.designSpecs.size() <= 25
+        && data.serviceMedium is string && data.serviceMedium.size() <= 160
+        && data.notes is string && data.notes.size() <= 2000
+        && data.isDemo is bool
+        && data.createdBy == request.auth.uid
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOperationalRecord(data) {
+      return data.keys().hasAll([
+          'orgId', 'plantId', 'assetId', 'memberUids', 'recordType',
+          'sourceLabel', 'isSimulated', 'observedAt', 'summary', 'metrics',
+          'severity', 'recordedBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'orgId', 'plantId', 'assetId', 'memberUids', 'recordType',
+          'sourceLabel', 'isSimulated', 'observedAt', 'summary', 'metrics',
+          'severity', 'recordedBy', 'createdAt'
+        ])
+        && isValidId(data.orgId)
+        && isValidId(data.plantId)
+        && isValidId(data.assetId)
+        && isValidMemberList(data.memberUids)
+        && data.recordType in ['inspection_log', 'operating_reading', 'maintenance_event', 'process_note']
+        && data.sourceLabel in ['sample_simulated', 'manual_field_entry']
+        && data.isSimulated is bool
+        && data.observedAt is string && data.observedAt.size() >= 1 && data.observedAt.size() <= 40
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+        && data.metrics is map && data.metrics.size() <= 20
+        && data.severity in ['normal', 'attention', 'warning']
+        && data.recordedBy == request.auth.uid
+        && isValidId(data.recordedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTechnicalDocument(data) {
+      return data.keys().hasAll([
+          'orgId', 'memberUids', 'title', 'docType', 'accessLevel',
+          'aiShareable', 'summary', 'isDemo', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orgId', 'plantId', 'assetId', 'memberUids', 'title', 'docType',
+          'accessLevel', 'aiShareable', 'summary', 'isDemo', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.orgId)
+        && (!('plantId' in data) || (data.plantId is string && data.plantId.size() <= 128))
+        && (!('assetId' in data) || (data.assetId is string && data.assetId.size() <= 128))
+        && isValidMemberList(data.memberUids)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.docType in ['datasheet', 'sop', 'rca_summary', 'inspection_report', 'commercial_restricted']
+        && data.accessLevel in ['org_all', 'engineering_plus', 'restricted_confidential']
+        && data.aiShareable is bool
+        && (data.accessLevel != 'restricted_confidential' || data.aiShareable == false)
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 8000
+        && data.isDemo is bool
+        && data.createdBy == request.auth.uid
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['orgId', 'adminUids', 'actorUid', 'action', 'targetType', 'targetId', 'outcome', 'details', 'createdAt'])
+        && data.keys().hasOnly(['orgId', 'adminUids', 'actorUid', 'action', 'targetType', 'targetId', 'outcome', 'details', 'createdAt'])
+        && isValidId(data.orgId)
+        && isValidMemberList(data.adminUids)
+        && data.actorUid == request.auth.uid
+        && isValidId(data.actorUid)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.targetType is string && data.targetType.size() >= 1 && data.targetType.size() <= 60
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.outcome in ['allowed', 'denied', 'redacted']
+        && data.details is string && data.details.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
     function isValidSession(data) {
       return data.keys().hasAll(['ownerId', 'title', 'mode', 'industry', 'language', 'accessTier', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'title', 'mode', 'industry', 'language', 'accessTier', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'mode', 'industry', 'language', 'accessTier', 'messageCount', 'lastMessagePreview', 'orgId', 'plantId', 'assetId', 'createdAt', 'updatedAt'])
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
@@ -87,6 +277,9 @@ service cloud.firestore {
         && (data.accessTier == 'external' || isInternalVerified())
         && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000
         && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300
+        && (!('orgId' in data) || isValidId(data.orgId))
+        && (!('plantId' in data) || isValidId(data.plantId))
+        && (!('assetId' in data) || isValidId(data.assetId))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -107,7 +300,7 @@ service cloud.firestore {
 
     function isValidAssessment(data) {
       return data.keys().hasAll(['ownerId', 'title', 'type', 'industry', 'summaryMetric', 'inputs', 'outputs', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'title', 'type', 'industry', 'summaryMetric', 'inputs', 'outputs', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'type', 'industry', 'summaryMetric', 'inputs', 'outputs', 'orgId', 'plantId', 'assetId', 'createdAt', 'updatedAt'])
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
@@ -116,6 +309,9 @@ service cloud.firestore {
         && data.summaryMetric is string && data.summaryMetric.size() >= 1 && data.summaryMetric.size() <= 180
         && data.inputs is map && data.inputs.size() <= 30
         && data.outputs is map && data.outputs.size() <= 30
+        && (!('orgId' in data) || isValidId(data.orgId))
+        && (!('plantId' in data) || isValidId(data.plantId))
+        && (!('assetId' in data) || isValidId(data.assetId))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -161,7 +357,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'reportNumber', 'title', 'reportType', 'industry',
           'clientName', 'version', 'documentStatus', 'executiveSummary',
-          'deliveryStatus', 'createdAt', 'updatedAt'
+          'deliveryStatus', 'orgId', 'plantId', 'assetId', 'createdAt', 'updatedAt'
         ])
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
@@ -174,6 +370,9 @@ service cloud.firestore {
         && data.documentStatus is string && data.documentStatus.size() >= 1 && data.documentStatus.size() <= 80
         && data.executiveSummary is string && data.executiveSummary.size() >= 1 && data.executiveSummary.size() <= 6000
         && data.deliveryStatus in ['pdf_ready', 'emailed', 'draft']
+        && (!('orgId' in data) || isValidId(data.orgId))
+        && (!('plantId' in data) || isValidId(data.plantId))
+        && (!('assetId' in data) || isValidId(data.assetId))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -216,6 +415,189 @@ service cloud.firestore {
       }
     }
 
+    // Organizations (Tenant Root)
+    match /organizations/{orgId} {
+      allow get: if isValidId(orgId) && (isOrgMember(orgId) || isAdmin());
+      allow list: if isVerifiedUser() && (request.auth.uid in existing().memberUids || isAdmin());
+      allow create: if isValidId(orgId)
+        && isVerifiedUser()
+        && isValidOrganization(incoming(), orgId)
+        && incoming().ownerUid == request.auth.uid
+        && request.auth.uid in incoming().memberUids
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orgId)
+        && isVerifiedUser()
+        && isValidOrganization(incoming(), orgId)
+        && (hasOrgRole(orgId, ['org_admin']) || isAdmin())
+        && incoming().orgId == existing().orgId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'code', 'industry', 'country', 'memberUids',
+          'aiExternalTransferAllowed', 'confidentialAiPolicy', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(orgId) && isAdmin();
+    }
+
+    // Organization User Roles (RBAC Source of Truth)
+    match /user_roles/{roleId} {
+      allow get: if isValidId(roleId) && isVerifiedUser() && (
+        existing().uid == request.auth.uid ||
+        hasOrgRole(existing().orgId, ['org_admin', 'plant_manager']) ||
+        isAdmin()
+      );
+      allow list: if isVerifiedUser() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isValidId(roleId)
+        && isVerifiedUser()
+        && isValidUserRole(incoming(), roleId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          hasOrgRole(incoming().orgId, ['org_admin']) ||
+          isAdmin() ||
+          (
+            incoming().uid == request.auth.uid
+            && incoming().role == 'org_admin'
+            && incoming().status == 'active'
+            && exists(/databases/$(database)/documents/organizations/$(incoming().orgId))
+            && get(/databases/$(database)/documents/organizations/$(incoming().orgId)).data.ownerUid == request.auth.uid
+          )
+        );
+      allow update: if isValidId(roleId)
+        && isVerifiedUser()
+        && isValidUserRole(incoming(), roleId)
+        && (hasOrgRole(existing().orgId, ['org_admin']) || isAdmin())
+        && incoming().orgId == existing().orgId
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayLabel', 'role', 'status', 'grantedBy', 'updatedAt']);
+      allow delete: if isValidId(roleId) && (hasOrgRole(existing().orgId, ['org_admin']) || isAdmin());
+    }
+
+    // Plants / Facilities
+    match /plants/{plantId} {
+      allow get: if isValidId(plantId) && (isOrgMember(existing().orgId) || isAdmin());
+      allow list: if isVerifiedUser() && (request.auth.uid in existing().memberUids || isAdmin());
+      allow create: if isValidId(plantId)
+        && isVerifiedUser()
+        && isValidPlant(incoming())
+        && hasOrgRole(incoming().orgId, ['org_admin', 'plant_manager'])
+        && request.auth.uid in incoming().memberUids
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(plantId)
+        && isVerifiedUser()
+        && isValidPlant(incoming())
+        && hasOrgRole(existing().orgId, ['org_admin', 'plant_manager'])
+        && incoming().orgId == existing().orgId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'memberUids', 'code', 'name', 'location', 'sector', 'operatingStatus', 'description', 'updatedAt'
+        ]);
+      allow delete: if isValidId(plantId) && (hasOrgRole(existing().orgId, ['org_admin']) || isAdmin());
+    }
+
+    // Industrial Assets Register
+    match /assets/{assetId} {
+      allow get: if isValidId(assetId) && (isOrgMember(existing().orgId) || isAdmin());
+      allow list: if isVerifiedUser() && (request.auth.uid in existing().memberUids || isAdmin());
+      allow create: if isValidId(assetId)
+        && isVerifiedUser()
+        && isValidAsset(incoming())
+        && hasOrgRole(incoming().orgId, ['org_admin', 'plant_manager', 'engineer'])
+        && exists(/databases/$(database)/documents/plants/$(incoming().plantId))
+        && get(/databases/$(database)/documents/plants/$(incoming().plantId)).data.orgId == incoming().orgId
+        && request.auth.uid in incoming().memberUids
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(assetId)
+        && isVerifiedUser()
+        && isValidAsset(incoming())
+        && hasOrgRole(existing().orgId, ['org_admin', 'plant_manager', 'engineer'])
+        && incoming().orgId == existing().orgId
+        && incoming().plantId == existing().plantId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'memberUids', 'assetTag', 'name', 'category', 'equipmentType', 'manufacturerModel',
+          'criticality', 'conditionStatus', 'designSpecs', 'serviceMedium', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(assetId) && (hasOrgRole(existing().orgId, ['org_admin', 'plant_manager']) || isAdmin());
+    }
+
+    // Operational Records (Manual logs & explicitly labeled sample data)
+    match /operational_records/{recordId} {
+      allow get: if isValidId(recordId) && (isOrgMember(existing().orgId) || isAdmin());
+      allow list: if isVerifiedUser() && (request.auth.uid in existing().memberUids || isAdmin());
+      allow create: if isValidId(recordId)
+        && isVerifiedUser()
+        && isValidOperationalRecord(incoming())
+        && hasOrgRole(incoming().orgId, ['org_admin', 'plant_manager', 'engineer', 'operator'])
+        && exists(/databases/$(database)/documents/assets/$(incoming().assetId))
+        && get(/databases/$(database)/documents/assets/$(incoming().assetId)).data.orgId == incoming().orgId
+        && get(/databases/$(database)/documents/assets/$(incoming().assetId)).data.plantId == incoming().plantId
+        && request.auth.uid in incoming().memberUids
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(recordId) && (hasOrgRole(existing().orgId, ['org_admin']) || isAdmin());
+    }
+
+    // Authorized Technical Documents
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId) && isVerifiedUser() && (
+        isAdmin() || (
+          isOrgMember(existing().orgId) && (
+            existing().accessLevel == 'org_all' ||
+            (existing().accessLevel == 'engineering_plus' && hasOrgRole(existing().orgId, ['org_admin', 'plant_manager', 'engineer'])) ||
+            (existing().accessLevel == 'restricted_confidential' && hasOrgRole(existing().orgId, ['org_admin']))
+          )
+        )
+      );
+      allow list: if isVerifiedUser() && (
+        (request.auth.uid in existing().memberUids && existing().accessLevel != 'restricted_confidential') ||
+        existing().createdBy == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(documentId)
+        && isVerifiedUser()
+        && isValidTechnicalDocument(incoming())
+        && hasOrgRole(incoming().orgId, ['org_admin', 'plant_manager', 'engineer'])
+        && request.auth.uid in incoming().memberUids
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(documentId)
+        && isVerifiedUser()
+        && isValidTechnicalDocument(incoming())
+        && hasOrgRole(existing().orgId, ['org_admin', 'plant_manager'])
+        && incoming().orgId == existing().orgId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'memberUids', 'title', 'docType', 'accessLevel', 'aiShareable', 'summary', 'updatedAt'
+        ]);
+      allow delete: if isValidId(documentId) && (hasOrgRole(existing().orgId, ['org_admin']) || isAdmin());
+    }
+
+    // Immutable Security & Context Audit Logs
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && (hasOrgRole(existing().orgId, ['org_admin', 'plant_manager']) || isAdmin());
+      allow list: if isVerifiedUser() && (request.auth.uid in existing().adminUids || isAdmin());
+      allow create: if isValidId(logId)
+        && isVerifiedUser()
+        && isValidAuditLog(incoming())
+        && isOrgMember(incoming().orgId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
     // Advisory sessions
     match /sessions/{sessionId} {
       allow get: if isValidId(sessionId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
@@ -234,7 +616,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'industry', 'language', 'messageCount', 'lastMessagePreview', 'updatedAt'])
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'industry', 'language', 'messageCount', 'lastMessagePreview', 'orgId', 'plantId', 'assetId', 'updatedAt'])
           || isAdmin()
         );
       allow delete: if isValidId(sessionId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
@@ -277,7 +659,7 @@ service cloud.firestore {
         && incoming().type == existing().type
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'industry', 'summaryMetric', 'inputs', 'outputs', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'industry', 'summaryMetric', 'inputs', 'outputs', 'orgId', 'plantId', 'assetId', 'updatedAt']);
       allow delete: if isValidId(assessmentId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
     }
 

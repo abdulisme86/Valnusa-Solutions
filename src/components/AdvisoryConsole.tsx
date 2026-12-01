@@ -71,6 +71,14 @@ interface AdvisoryConsoleProps {
   onStopStreaming: () => void;
   onDismissError: () => void;
   onCreateReport?: () => void;
+  enterpriseBanner?: {
+    orgName: string;
+    role: string;
+    plantName?: string;
+    assetTag?: string;
+    assetName?: string;
+  } | null;
+  onOpenEnterpriseAssets?: () => void;
 }
 
 export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
@@ -108,6 +116,8 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
   onStopStreaming,
   onDismissError,
   onCreateReport,
+  enterpriseBanner,
+  onOpenEnterpriseAssets,
 }) => {
   const isId = siteLang === 'id';
   const [input, setInput] = useState('');
@@ -496,6 +506,20 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                     <span className="text-[#1686C8] dark:text-[#38BDF8] font-medium">
                       Internal Authorized
                     </span>
+                  </>
+                )}
+                {enterpriseBanner && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={onOpenEnterpriseAssets}
+                      className="text-emerald-700 dark:text-emerald-300 font-semibold hover:underline truncate max-w-[260px]"
+                      title="Manage enterprise organization, plant, and asset scope"
+                    >
+                      {enterpriseBanner.orgName}
+                      {enterpriseBanner.assetTag ? ` / ${enterpriseBanner.assetTag}` : ''}
+                    </button>
                   </>
                 )}
               </div>

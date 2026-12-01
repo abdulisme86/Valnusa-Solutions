@@ -89,7 +89,7 @@ export async function renderValnusaPdfBuffer(
       bufferPages: true,
       info: {
         Title: `${payload.reportNumber} - ${payload.title}`,
-        Author: 'VALNUSA Industrial Technology & Engineering Solutions',
+        Author: 'VALNUSA — Industrial Maintenance & Reliability Solutions',
         Subject: payload.reportType,
         Creator: 'VALNUSA Engineering & Business Report Studio',
       },
@@ -252,7 +252,7 @@ export async function renderValnusaPdfBuffer(
       ['Issue Date', payload.issueDate],
       ['Revision / Version', `v${payload.version}`],
       ['Document Status', payload.documentStatus],
-      ['Prepared By', 'VALNUSA Industrial Technology & Engineering Solutions'],
+      ['Prepared By', 'VALNUSA — Industrial Maintenance & Reliability Solutions'],
     ];
 
     const labelColW = 152;
@@ -630,7 +630,7 @@ export async function renderValnusaPdfBuffer(
           .text('VALNUSA', marginX, 24, { continued: true, lineBreak: false })
           .fillColor(SLATE_MUTED)
           .font('Helvetica')
-          .text('  |  Industrial Technology & Engineering Solutions', { lineBreak: false });
+          .text('  |  Industrial Maintenance & Reliability Solutions', { lineBreak: false });
 
         doc
           .fillColor(SLATE_MUTED)

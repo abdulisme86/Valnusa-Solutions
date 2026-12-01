@@ -100,6 +100,24 @@
           "type": "string",
           "maxLength": 300
         },
+        "orgId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -195,6 +213,24 @@
         },
         "outputs": {
           "type": "object"
+        },
+        "orgId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "createdAt": {
           "type": "string",
@@ -350,6 +386,24 @@
           "type": "string",
           "enum": ["pdf_ready", "emailed", "draft"]
         },
+        "orgId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -373,6 +427,161 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "Organization": {
+      "title": "Organization",
+      "description": "Enterprise customer or industrial tenant organization.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "industry": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberUids": { "type": "array" },
+        "isDemo": { "type": "boolean" },
+        "aiExternalTransferAllowed": { "type": "boolean" },
+        "confidentialAiPolicy": { "type": "string", "enum": ["redact_restricted", "block_all_external"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orgId",
+        "name",
+        "code",
+        "industry",
+        "country",
+        "ownerUid",
+        "memberUids",
+        "isDemo",
+        "aiExternalTransferAllowed",
+        "confidentialAiPolicy",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserRole": {
+      "title": "UserRole",
+      "description": "Authoritative organization membership and RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayLabel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["org_admin", "plant_manager", "engineer", "operator", "viewer"] },
+        "status": { "type": "string", "enum": ["active", "revoked"] },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgId", "uid", "displayLabel", "role", "status", "grantedBy", "createdAt", "updatedAt"]
+    },
+    "PlantFacility": {
+      "title": "PlantFacility",
+      "description": "Industrial plant or facility belonging to an organization.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberUids": { "type": "array" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "sector": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "operatingStatus": { "type": "string", "enum": ["operational", "turnaround", "commissioning", "standby"] },
+        "description": { "type": "string", "maxLength": 1200 },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgId", "memberUids", "code", "name", "location", "sector", "operatingStatus", "description", "isDemo", "createdBy", "createdAt", "updatedAt"]
+    },
+    "IndustrialAsset": {
+      "title": "IndustrialAsset",
+      "description": "Registered industrial equipment asset inside a plant.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberUids": { "type": "array" },
+        "assetTag": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "equipmentType": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "manufacturerModel": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "criticality": { "type": "string", "enum": ["critical", "essential", "standard"] },
+        "conditionStatus": { "type": "string", "enum": ["normal", "attention", "warning", "offline"] },
+        "designSpecs": { "type": "object" },
+        "serviceMedium": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgId", "plantId", "memberUids", "assetTag", "name", "category", "equipmentType", "manufacturerModel", "criticality", "conditionStatus", "designSpecs", "serviceMedium", "notes", "isDemo", "createdBy", "createdAt", "updatedAt"]
+    },
+    "OperationalRecord": {
+      "title": "OperationalRecord",
+      "description": "Manual inspection log or labeled sample operational reading for an asset (non-PLC/SCADA).",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberUids": { "type": "array" },
+        "recordType": { "type": "string", "enum": ["inspection_log", "operating_reading", "maintenance_event", "process_note"] },
+        "sourceLabel": { "type": "string", "enum": ["sample_simulated", "manual_field_entry"] },
+        "isSimulated": { "type": "boolean" },
+        "observedAt": { "type": "string", "maxLength": 40 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "metrics": { "type": "object" },
+        "severity": { "type": "string", "enum": ["normal", "attention", "warning"] },
+        "recordedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgId", "plantId", "assetId", "memberUids", "recordType", "sourceLabel", "isSimulated", "observedAt", "summary", "metrics", "severity", "recordedBy", "createdAt"]
+    },
+    "TechnicalDocument": {
+      "title": "TechnicalDocument",
+      "description": "Authorized plant or asset technical document with access classification and AI policy control.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantId": { "type": "string", "maxLength": 128 },
+        "assetId": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "docType": { "type": "string", "enum": ["datasheet", "sop", "rca_summary", "inspection_report", "commercial_restricted"] },
+        "accessLevel": { "type": "string", "enum": ["org_all", "engineering_plus", "restricted_confidential"] },
+        "aiShareable": { "type": "boolean" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgId", "memberUids", "title", "docType", "accessLevel", "aiShareable", "summary", "isDemo", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable enterprise security, context-access, and AI policy audit log entry.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminUids": { "type": "array" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "outcome": { "type": "string", "enum": ["allowed", "denied", "redacted"] },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgId", "adminUids", "actorUid", "action", "targetType", "targetId", "outcome", "details", "createdAt"]
     }
   },
   "firestore": {
@@ -384,9 +593,37 @@
       "schema": { "$ref": "#/entities/UserPrivate" },
       "description": "Isolated user PII document."
     },
+    "/organizations/{orgId}": {
+      "schema": { "$ref": "#/entities/Organization" },
+      "description": "Enterprise customer or tenant organizations."
+    },
+    "/user_roles/{roleId}": {
+      "schema": { "$ref": "#/entities/UserRole" },
+      "description": "Organization membership and RBAC role assignments keyed by {orgId}_{uid}."
+    },
+    "/plants/{plantId}": {
+      "schema": { "$ref": "#/entities/PlantFacility" },
+      "description": "Tenant-isolated industrial plants and facilities."
+    },
+    "/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/IndustrialAsset" },
+      "description": "Tenant-isolated industrial asset register."
+    },
+    "/operational_records/{recordId}": {
+      "schema": { "$ref": "#/entities/OperationalRecord" },
+      "description": "Manual operational logs and explicitly labeled sample readings."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/TechnicalDocument" },
+      "description": "Role-filtered and AI-policy-governed technical documents."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable security and AI context access audit log."
+    },
     "/sessions/{sessionId}": {
       "schema": { "$ref": "#/entities/AdvisorySession" },
-      "description": "User-owned VALNUSA advisory consultation threads."
+      "description": "User-owned VALNUSA/Mr. Palapa advisory consultation threads with optional org/plant/asset scope."
     },
     "/sessions/{sessionId}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/AdvisoryMessage" },
