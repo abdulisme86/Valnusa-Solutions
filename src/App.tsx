@@ -1,12 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { ChevronDown, Menu, Moon, Sun, User as UserIcon, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ChevronDown,
+  FolderKanban,
+  Menu,
+  Moon,
+  Sparkles,
+  Sun,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
 import { AdvisoryConsole } from './components/AdvisoryConsole';
 import {
   AboutUsView,
   ContactUsView,
   IndustriesView,
-  ProductsView,
+  ProductsTechnologiesHub,
   ProjectsInsightsView,
   ServicesOverviewView,
   SolutionsView,
@@ -14,13 +24,22 @@ import {
 } from './components/CorporateSectionsViews';
 import { EngineeringCalculators } from './components/EngineeringCalculators';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { HomepageView } from './components/HomepageView';
+import { HomepageView, type ProductsHubTab } from './components/HomepageView';
 import { InternalWorkspace } from './components/InternalWorkspace';
+import { MobileBottomNav } from './components/MobileBottomNav';
+import { MobileFullScreenNav } from './components/MobileFullScreenNav';
+import type { ProductsInitialFocus } from './components/ProductsCatalogView';
 import { ReportStudio } from './components/ReportStudio';
 import { SavedCasesView } from './components/SavedCasesView';
 import { ServiceDetailView } from './components/ServiceDetailView';
 import { ValnusaBrandMark } from './components/ValnusaBrandMark';
-import { SITE_COPY } from './data/valnusaContent';
+import { ValnusaWorkspaceView } from './components/ValnusaWorkspaceView';
+import {
+  INDUSTRY_DETAILS,
+  PALAPA_DOMAINS,
+  SITE_COPY,
+  SOLUTION_PILLARS,
+} from './data/valnusaContent';
 import {
   addSessionMessage,
   auth,
@@ -31,6 +50,7 @@ import {
   deleteFormalReport,
   fetchSessionMessages,
   fetchUserAssessments,
+  fetchUserProfile,
   fetchUserReports,
   fetchUserSessions,
   makeSafeId,
@@ -41,33 +61,43 @@ import {
   syncUserProfile,
   updateAdvisorySessionMeta,
   updateReportDeliveryStatus,
+  type UserProfilePreferences,
 } from './lib/firebase';
 import {
-  INDUSTRY_VERTICALS,
+  PALAPA_PLATFORM_URL,
   SERVICE_MODULES,
   type AccessTier,
   type AdvisoryMessage,
   type AdvisoryMode,
   type AdvisorySession,
+  type AssessmentType,
   type AttachmentItem,
   type EngineeringAssessment,
   type FormalReportRecord,
+  type IndustrySlug,
   type InternalBrief,
   type LanguagePreference,
   type OutputFormat,
+  type PalapaDomainId,
   type ServiceModuleId,
   type SiteLanguage,
+  type SolutionId,
+  type TechnologyCategoryId,
   type VerifiedCallerInfo,
+  type WorkspaceSectionId,
   type WorkspaceTab,
 } from './types/vtba';
 
 function resolveRouteFromPathname(pathname: string): {
   tab: WorkspaceTab;
   serviceId?: ServiceModuleId;
+  solutionId?: SolutionId | null;
+  industrySlug?: IndustrySlug | null;
 } {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/') return { tab: 'home' };
   if (clean === '/consultation') return { tab: 'workspace' };
+  if (clean === '/valnusa-workspace') return { tab: 'digital-workspace' };
   if (clean === '/about') return { tab: 'about' };
   if (clean === '/services') return { tab: 'services' };
   if (clean.startsWith('/services/')) {
@@ -76,11 +106,21 @@ function resolveRouteFromPathname(pathname: string): {
     if (matched) return { tab: 'service-detail', serviceId: matched.id };
     return { tab: 'services' };
   }
-  if (clean === '/solutions') return { tab: 'solutions' };
+  if (clean === '/solutions') return { tab: 'solutions', solutionId: null };
+  if (clean.startsWith('/solutions/')) {
+    const slug = clean.slice('/solutions/'.length);
+    const matched = SOLUTION_PILLARS.find((s) => s.id === slug);
+    return { tab: 'solutions', solutionId: matched ? matched.id : null };
+  }
+  if (clean === '/industries') return { tab: 'industries', industrySlug: null };
+  if (clean.startsWith('/industries/')) {
+    const slug = clean.slice('/industries/'.length);
+    const matched = INDUSTRY_DETAILS.find((i) => i.slug === slug);
+    return { tab: 'industries', industrySlug: matched ? matched.slug : null };
+  }
   if (clean === '/products') return { tab: 'products' };
-  if (clean === '/industries') return { tab: 'industries' };
   if (clean === '/technologies') return { tab: 'technologies' };
-  if (clean === '/insights') return { tab: 'insights' };
+  if (clean === '/insights' || clean === '/knowledge-center') return { tab: 'insights' };
   if (clean === '/contact') return { tab: 'contact' };
   if (clean === '/consultations') return { tab: 'cases' };
   if (clean === '/reports') return { tab: 'reports' };
@@ -89,12 +129,19 @@ function resolveRouteFromPathname(pathname: string): {
   return { tab: 'home' };
 }
 
-function tabToPathname(tab: WorkspaceTab, serviceId?: ServiceModuleId): string {
+function tabToPathname(
+  tab: WorkspaceTab,
+  serviceId?: ServiceModuleId,
+  solutionId?: SolutionId | null,
+  industrySlug?: IndustrySlug | null
+): string {
   switch (tab) {
     case 'home':
       return '/';
     case 'workspace':
       return '/consultation';
+    case 'digital-workspace':
+      return '/valnusa-workspace';
     case 'about':
       return '/about';
     case 'services':
@@ -102,15 +149,15 @@ function tabToPathname(tab: WorkspaceTab, serviceId?: ServiceModuleId): string {
     case 'service-detail':
       return serviceId ? `/services/${serviceId}` : '/services';
     case 'solutions':
-      return '/solutions';
+      return solutionId ? `/solutions/${solutionId}` : '/solutions';
     case 'products':
       return '/products';
     case 'industries':
-      return '/industries';
+      return industrySlug ? `/industries/${industrySlug}` : '/industries';
     case 'technologies':
       return '/technologies';
     case 'insights':
-      return '/insights';
+      return '/knowledge-center';
     case 'contact':
       return '/contact';
     case 'cases':
@@ -126,6 +173,18 @@ function tabToPathname(tab: WorkspaceTab, serviceId?: ServiceModuleId): string {
   }
 }
 
+interface NavOptions {
+  calculatorType?: AssessmentType;
+  productsFocus?: ProductsInitialFocus | null;
+  hubTab?: ProductsHubTab;
+  technologyCategoryId?: TechnologyCategoryId;
+  technologyId?: string;
+  solutionId?: SolutionId | null;
+  industrySlug?: IndustrySlug | null;
+  articleId?: string | null;
+  workspaceSection?: WorkspaceSectionId;
+}
+
 function MainApp() {
   const initialRoute = resolveRouteFromPathname(window.location.pathname);
 
@@ -133,12 +192,26 @@ function MainApp() {
   const [activeServiceId, setActiveServiceId] = useState<ServiceModuleId>(
     initialRoute.serviceId || 'technical-assistant'
   );
+  const [activePalapaDomain, setActivePalapaDomain] = useState<PalapaDomainId>('engineering');
+  const [selectedSolutionId, setSelectedSolutionId] = useState<SolutionId | null>(
+    initialRoute.solutionId ?? null
+  );
+  const [selectedIndustrySlug, setSelectedIndustrySlug] = useState<IndustrySlug | null>(
+    initialRoute.industrySlug ?? null
+  );
+  const [selectedArticleId, setSelectedArticleId] = useState<string | null>(null);
+  const [productsHubTab, setProductsHubTab] = useState<ProductsHubTab>('overview');
+  const [selectedTechCatId, setSelectedTechCatId] = useState<TechnologyCategoryId | null>(null);
+  const [selectedTechId, setSelectedTechId] = useState<string | null>(null);
+  const [workspaceSection, setWorkspaceSection] = useState<WorkspaceSectionId>('dashboard');
+
   const [siteLang, setSiteLang] = useState<SiteLanguage>('en');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
 
   const [user, setUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfilePreferences | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [accessTier, setAccessTier] = useState<AccessTier>('external');
   const [isAdmin, setIsAdmin] = useState(false);
@@ -152,7 +225,7 @@ function MainApp() {
   const [messages, setMessages] = useState<AdvisoryMessage[]>([]);
 
   const [mode, setMode] = useState<AdvisoryMode>('integrated');
-  const [industry, setIndustry] = useState<string>(INDUSTRY_VERTICALS[8]);
+  const [industry, setIndustry] = useState<string>('General Manufacturing');
   const [language, setLanguage] = useState<LanguagePreference>('auto');
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('standard');
 
@@ -163,9 +236,14 @@ function MainApp() {
     title: string;
     summary: string;
   } | null>(null);
+  const [initialCalculatorType, setInitialCalculatorType] = useState<AssessmentType | undefined>(
+    undefined
+  );
+  const [productsFocus, setProductsFocus] = useState<ProductsInitialFocus | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const toolsDropdownRef = useRef<HTMLDivElement | null>(null);
+  const hamburgerButtonRef = useRef<HTMLButtonElement | null>(null);
   const copy = SITE_COPY[siteLang];
 
   // Sync Tailwind .dark class on root html element
@@ -178,13 +256,10 @@ function MainApp() {
     }
   }, [darkMode]);
 
-  // Close desktop workspace tools dropdown on outside click
+  // Close desktop tools dropdown on outside click
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
-      if (
-        toolsDropdownRef.current &&
-        !toolsDropdownRef.current.contains(e.target as Node)
-      ) {
+      if (toolsDropdownRef.current && !toolsDropdownRef.current.contains(e.target as Node)) {
         setToolsMenuOpen(false);
       }
     };
@@ -192,12 +267,47 @@ function MainApp() {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
+  // Lock background page scroll, handle Escape key, and auto-close on desktop breakpoint
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        window.setTimeout(() => hamburgerButtonRef.current?.focus(), 20);
+      }
+    };
+
+    const handleResize = () => {
+      if (window.innerWidth >= 1280) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [mobileMenuOpen]);
+
   // Browser back/forward popstate support
   useEffect(() => {
     const onPopState = () => {
       const next = resolveRouteFromPathname(window.location.pathname);
       setActiveTab(next.tab);
       if (next.serviceId) setActiveServiceId(next.serviceId);
+      setSelectedSolutionId(next.solutionId ?? null);
+      setSelectedIndustrySlug(next.industrySlug ?? null);
       setMobileMenuOpen(false);
       setToolsMenuOpen(false);
     };
@@ -206,19 +316,79 @@ function MainApp() {
   }, []);
 
   const navigateToTab = useCallback(
-    (tab: WorkspaceTab, serviceId?: ServiceModuleId) => {
+    (tab: WorkspaceTab, serviceId?: ServiceModuleId, opts?: NavOptions) => {
       const targetSvc = serviceId || activeServiceId;
       if (serviceId) setActiveServiceId(serviceId);
+
+      if (opts?.calculatorType) {
+        setInitialCalculatorType(opts.calculatorType);
+      }
+      if (opts?.productsFocus !== undefined) {
+        setProductsFocus(opts.productsFocus);
+      } else if (tab === 'products') {
+        setProductsFocus(null);
+      }
+      if (opts?.hubTab !== undefined) {
+        setProductsHubTab(opts.hubTab);
+      } else if (tab === 'products') {
+        setProductsHubTab('overview');
+      }
+      if (opts?.technologyCategoryId !== undefined) {
+        setSelectedTechCatId(opts.technologyCategoryId);
+      } else if (tab === 'products' && !opts?.hubTab) {
+        setSelectedTechCatId(null);
+      }
+      if (opts?.technologyId !== undefined) {
+        setSelectedTechId(opts.technologyId);
+      } else if (tab === 'products' && !opts?.technologyId) {
+        setSelectedTechId(null);
+      }
+
+      const nextSolutionId =
+        opts?.solutionId !== undefined
+          ? opts.solutionId
+          : tab === 'solutions'
+          ? null
+          : selectedSolutionId;
+      if (opts?.solutionId !== undefined || tab === 'solutions') {
+        setSelectedSolutionId(nextSolutionId ?? null);
+      }
+
+      const nextIndustrySlug =
+        opts?.industrySlug !== undefined
+          ? opts.industrySlug
+          : tab === 'industries'
+          ? null
+          : selectedIndustrySlug;
+      if (opts?.industrySlug !== undefined || tab === 'industries') {
+        setSelectedIndustrySlug(nextIndustrySlug ?? null);
+      }
+
+      if (opts?.articleId !== undefined) {
+        setSelectedArticleId(opts.articleId);
+      } else if (tab === 'insights') {
+        setSelectedArticleId(null);
+      }
+
+      if (opts?.workspaceSection) {
+        setWorkspaceSection(opts.workspaceSection);
+      }
+
       setActiveTab(tab);
       setMobileMenuOpen(false);
       setToolsMenuOpen(false);
-      const nextPath = tabToPathname(tab, targetSvc);
+      const nextPath = tabToPathname(
+        tab,
+        targetSvc,
+        tab === 'solutions' ? nextSolutionId : null,
+        tab === 'industries' ? nextIndustrySlug : null
+      );
       if (window.location.pathname !== nextPath) {
         window.history.pushState({}, '', nextPath);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [activeServiceId]
+    [activeServiceId, selectedSolutionId, selectedIndustrySlug]
   );
 
   const handleToggleSiteLang = (nextLang: SiteLanguage) => {
@@ -230,6 +400,7 @@ function MainApp() {
     if (!firebaseUser) {
       setAccessTier('external');
       setIsAdmin(false);
+      setUserProfile(null);
       setSessions([]);
       setAssessments([]);
       setSavedReports([]);
@@ -259,14 +430,20 @@ function MainApp() {
       }
 
       await syncUserProfile(firebaseUser);
-      const [userSessions, userAssessments, userReports] = await Promise.all([
+      const [userSessions, userAssessments, userReports, profilePrefs] = await Promise.all([
         fetchUserSessions(firebaseUser.uid),
         fetchUserAssessments(firebaseUser.uid),
         fetchUserReports(firebaseUser.uid),
+        fetchUserProfile(firebaseUser.uid),
       ]);
       setSessions(userSessions);
       setAssessments(userAssessments);
       setSavedReports(userReports);
+      if (profilePrefs) {
+        setUserProfile(profilePrefs);
+        setIndustry(profilePrefs.defaultIndustry);
+        setLanguage(profilePrefs.preferredLanguage);
+      }
     } catch (err) {
       console.error('Initialization error:', err);
     } finally {
@@ -294,7 +471,7 @@ function MainApp() {
 
   const handleSignOut = async () => {
     await signOutUser();
-    if (activeTab === 'internal') {
+    if (activeTab === 'internal' || activeTab === 'digital-workspace') {
       navigateToTab('home');
     }
   };
@@ -303,16 +480,26 @@ function MainApp() {
     navigateToTab('service-detail', serviceId);
   };
 
-  const handleStartConsultation = (opts?: {
+  const handleStartPalapa = (opts?: {
+    domainId?: PalapaDomainId;
     serviceId?: ServiceModuleId;
     industry?: string;
     promptTitle?: string;
     promptSummary?: string;
   }) => {
-    const svcId = opts?.serviceId || 'technical-assistant';
+    const matchedDom = opts?.domainId
+      ? PALAPA_DOMAINS.find((d) => d.id === opts.domainId)
+      : PALAPA_DOMAINS.find((d) => d.mappedService === opts?.serviceId);
+    const svcId = matchedDom?.mappedService || opts?.serviceId || 'technical-assistant';
     const svc = SERVICE_MODULES.find((s) => s.id === svcId);
+
+    if (matchedDom) {
+      setActivePalapaDomain(matchedDom.id);
+      setMode(matchedDom.defaultMode);
+    } else if (svc) {
+      setMode(svc.defaultMode);
+    }
     setActiveServiceId(svcId);
-    setMode(svc ? svc.defaultMode : 'integrated');
     if (opts?.industry) {
       setIndustry(opts.industry);
     }
@@ -333,7 +520,6 @@ function MainApp() {
 
   const handleSelectSession = async (sessionId: string) => {
     setActiveSessionId(sessionId);
-    navigateToTab('workspace');
     setErrorBanner(null);
 
     const sess = sessions.find((s) => s.id === sessionId);
@@ -341,10 +527,19 @@ function MainApp() {
       setMode(sess.mode);
       setIndustry(sess.industry);
       setLanguage(sess.language);
-      if (sess.mode === 'assistant') setActiveServiceId('technical-assistant');
-      else if (sess.mode === 'business') setActiveServiceId('business-advisory');
-      else if (sess.mode === 'advisor') setActiveServiceId('maintenance-reliability');
-      else setActiveServiceId('engineering-solutions');
+      if (sess.mode === 'assistant') {
+        setActiveServiceId('technical-assistant');
+        setActivePalapaDomain('engineering');
+      } else if (sess.mode === 'business') {
+        setActiveServiceId('business-advisory');
+        setActivePalapaDomain('business');
+      } else if (sess.mode === 'advisor') {
+        setActiveServiceId('maintenance-reliability');
+        setActivePalapaDomain('reliability');
+      } else {
+        setActiveServiceId('engineering-solutions');
+        setActivePalapaDomain('research');
+      }
     }
 
     if (user) {
@@ -378,8 +573,7 @@ function MainApp() {
   const handleSendMessage = async (text: string, attachments: AttachmentItem[]) => {
     setErrorBanner(null);
     const displayText =
-      text ||
-      `Analyze attached file(s): ${attachments.map((a) => a.name).join(', ')}`;
+      text || `Analyze attached file(s): ${attachments.map((a) => a.name).join(', ')}`;
 
     const attachmentLabel = attachments.map((a) => a.name).join(', ') || undefined;
     let currentSessionId = activeSessionId;
@@ -500,9 +694,7 @@ function MainApp() {
         buffer = lines.pop() || '';
 
         for (const block of lines) {
-          const dataLine = block
-            .split('\n')
-            .find((l) => l.startsWith('data: '));
+          const dataLine = block.split('\n').find((l) => l.startsWith('data: '));
           if (!dataLine) continue;
           const jsonStr = dataLine.slice(6).trim();
           if (!jsonStr) continue;
@@ -517,7 +709,7 @@ function MainApp() {
             accumulated += event.text;
             setStreamingText(accumulated);
           } else if (event.type === 'error') {
-            throw new Error(event.error || 'Advisory stream error.');
+            throw new Error(event.error || 'PALAPA (Mr. Palapa) advisory stream error.');
           }
         }
       }
@@ -595,12 +787,18 @@ function MainApp() {
         const lower = rawMsg.toLowerCase();
         if (lower.includes('failed to fetch') || lower.includes('network')) {
           setErrorBanner('Connection lost. Your previous input has been preserved.');
-        } else if (lower.includes('503') || lower.includes('unavailable') || lower.includes('high demand')) {
-          setErrorBanner('The AI service is temporarily unavailable. Please try again.');
+        } else if (
+          lower.includes('503') ||
+          lower.includes('unavailable') ||
+          lower.includes('high demand')
+        ) {
+          setErrorBanner('PALAPA intelligence engine is temporarily busy. Please try again.');
         } else if (lower.includes('auth') || lower.includes('401')) {
           setErrorBanner('Please sign in again to continue.');
         } else {
-          setErrorBanner(rawMsg || 'The AI service is temporarily unavailable. Please try again.');
+          setErrorBanner(
+            rawMsg || 'PALAPA intelligence engine is temporarily unavailable. Please try again.'
+          );
         }
       }
     } finally {
@@ -617,6 +815,7 @@ function MainApp() {
   ) => {
     setIndustry(suggestedIndustry);
     setMode('integrated');
+    setActivePalapaDomain('engineering');
     setActiveServiceId('engineering-solutions');
     setCalculationContext({ title, summary });
     navigateToTab('workspace', 'engineering-solutions');
@@ -624,7 +823,7 @@ function MainApp() {
 
   const handleSaveAssessment = async (payload: {
     title: string;
-    type: 'pump_hydraulics' | 'roi_tco';
+    type: AssessmentType;
     industry: string;
     summaryMetric: string;
     inputs: Record<string, number | string>;
@@ -661,6 +860,7 @@ function MainApp() {
   const handleLaunchInternalBrief = (brief: InternalBrief) => {
     setIndustry(brief.targetIndustry);
     setMode('business');
+    setActivePalapaDomain('business');
     setActiveServiceId('business-advisory');
     setCalculationContext({
       title: `Internal Brief · ${brief.title}`,
@@ -722,6 +922,7 @@ function MainApp() {
     navigateToTab('workspace', 'engineering-solutions');
   };
 
+  // Exact 7 Desktop Primary Navigation Items
   const corporateNavItems: {
     id: WorkspaceTab;
     label: string;
@@ -730,23 +931,33 @@ function MainApp() {
     { id: 'home', label: copy.nav.home, active: activeTab === 'home' },
     { id: 'about', label: copy.nav.about, active: activeTab === 'about' },
     {
-      id: 'services',
-      label: copy.nav.services,
-      active: activeTab === 'services' || activeTab === 'service-detail',
+      id: 'solutions',
+      label: copy.nav.solutions,
+      active:
+        activeTab === 'solutions' || activeTab === 'services' || activeTab === 'service-detail',
     },
-    { id: 'solutions', label: copy.nav.solutions, active: activeTab === 'solutions' },
-    { id: 'products', label: copy.nav.products, active: activeTab === 'products' },
     { id: 'industries', label: copy.nav.industries, active: activeTab === 'industries' },
-    { id: 'technologies', label: copy.nav.technologies, active: activeTab === 'technologies' },
-    { id: 'insights', label: copy.nav.insights, active: activeTab === 'insights' },
-    { id: 'contact', label: copy.nav.contact, active: activeTab === 'contact' },
+    {
+      id: 'products',
+      label: copy.nav.productsAndTech,
+      active: activeTab === 'products' || activeTab === 'technologies',
+    },
+    { id: 'insights', label: copy.nav.knowledgeCenter, active: activeTab === 'insights' },
+    { id: 'contact', label: copy.nav.contactPartnership, active: activeTab === 'contact' },
   ];
 
   const workspaceToolItems: {
     id: WorkspaceTab;
     label: string;
     active: boolean;
+    section?: WorkspaceSectionId;
   }[] = [
+    {
+      id: 'digital-workspace',
+      label: 'VALNUSA Workspace',
+      active: activeTab === 'digital-workspace',
+      section: 'dashboard',
+    },
     { id: 'calculators', label: copy.nav.resources, active: activeTab === 'calculators' },
     { id: 'reports', label: copy.nav.myReports, active: activeTab === 'reports' },
     { id: 'cases', label: copy.nav.myConsultations, active: activeTab === 'cases' },
@@ -762,225 +973,44 @@ function MainApp() {
 
   const sharedSectionProps = {
     siteLang,
-    onStartConsultation: handleStartConsultation,
+    onStartConsultation: handleStartPalapa,
     onOpenServiceDetail: handleOpenServiceDetail,
-    onNavigateTab: (tab: WorkspaceTab) => navigateToTab(tab),
+    onNavigateTab: (tab: WorkspaceTab, opts?: NavOptions) =>
+      navigateToTab(tab, undefined, opts),
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F7FA] dark:bg-slate-950 text-[#102747] dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#F6F9FC] dark:bg-[#070D19] text-[#101E3A] dark:text-slate-100">
       {/* Official VALNUSA White Top Navigation Bar */}
-      <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 bg-white text-[#102747] border-b border-[#DCE4EE] shadow-[0_1px_2px_rgba(16,39,71,0.04)] flex items-center justify-between gap-3 shrink-0">
-        {/* Zone 1: Official VALNUSA Logo (Original Color / Transparent on White) */}
-        <a
-          href="/"
-          onClick={(e) => {
-            e.preventDefault();
-            navigateToTab('home');
-          }}
-          className="inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147FA8] rounded-md py-1"
-          aria-label="VALNUSA — Powered by Excellence Home"
-        >
-          <ValnusaBrandMark variant="header" compact />
-        </a>
-
-        {/* Zone 2: Desktop Single-Line Corporate Navigation (xl+) */}
-        <nav
-          className="hidden xl:flex items-center gap-3.5 text-[13px] font-medium"
-          aria-label="Primary Navigation"
-        >
-          {corporateNavItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => navigateToTab(item.id)}
-              className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
-                item.active
-                  ? 'border-[#147FA8] text-[#102747] font-semibold'
-                  : 'border-transparent text-[#526477] hover:text-[#102747] hover:border-[#DCE4EE]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-
-        {/* Zone 3: Primary CTA (Talk to AI Agent) + EN|ID + Tools + Account + Hamburger */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleStartConsultation({ serviceId: activeServiceId })}
-            className={`inline-flex items-center justify-center px-3 sm:px-3.5 py-2 min-h-[40px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-              activeTab === 'workspace'
-                ? 'bg-[#102747] text-white'
-                : 'bg-[#147FA8] text-white hover:bg-[#116b8e]'
-            }`}
+      <header className="sticky top-0 z-30 h-14 xl:h-16 px-4 sm:px-6 lg:px-8 bg-white text-[#101E3A] border-b border-[#DCE4EE] shadow-[0_1px_2px_rgba(16,30,58,0.04)] flex items-center shrink-0">
+        <div className="max-w-7xl mx-auto w-full flex items-center justify-between gap-2.5">
+          {/* Zone 1: Official VALNUSA Logo */}
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateToTab('home');
+            }}
+            className="inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1686C8] rounded-md py-1"
+            aria-label="VALNUSA — Powered by Excellence Home"
           >
-            {copy.nav.consultation}
-          </button>
+            <ValnusaBrandMark variant="header" compact />
+          </a>
 
-          {/* Language Toggle EN | ID */}
-          <div
-            className="hidden sm:inline-flex items-center rounded-lg border border-[#DCE4EE] p-0.5 bg-[#F4F7FA]"
-            role="group"
-            aria-label="Language switch"
+          {/* Zone 2: Desktop Single-Line Corporate Navigation (7 Official Sections) */}
+          <nav
+            className="hidden xl:flex items-center gap-2.5 2xl:gap-5 text-[12.5px] 2xl:text-[13px] font-medium"
+            aria-label="Primary Navigation"
           >
-            <button
-              type="button"
-              onClick={() => handleToggleSiteLang('en')}
-              className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors ${
-                siteLang === 'en'
-                  ? 'bg-[#102747] text-white'
-                  : 'text-[#526477] hover:text-[#102747]'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleSiteLang('id')}
-              className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors ${
-                siteLang === 'id'
-                  ? 'bg-[#102747] text-white'
-                  : 'text-[#526477] hover:text-[#102747]'
-              }`}
-            >
-              ID
-            </button>
-          </div>
-
-          {/* Desktop Workspace Tools Dropdown (xl+) */}
-          <div className="hidden xl:block relative" ref={toolsDropdownRef}>
-            <button
-              type="button"
-              onClick={() => setToolsMenuOpen((o) => !o)}
-              aria-expanded={toolsMenuOpen}
-              className={`inline-flex items-center gap-1 px-2.5 py-2 min-h-[40px] text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
-                workspaceToolItems.some((t) => t.active)
-                  ? 'border-[#147FA8] text-[#147FA8] bg-[#F4F7FA]'
-                  : 'border-[#DCE4EE] text-[#102747] hover:bg-[#F4F7FA]'
-              }`}
-            >
-              <span>Workspace</span>
-              <ChevronDown className="w-3.5 h-3.5" />
-            </button>
-            {toolsMenuOpen && (
-              <div className="absolute right-0 mt-2 w-52 rounded-xl bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 shadow-lg py-1.5 z-50">
-                {workspaceToolItems.map((tool) => (
-                  <button
-                    key={tool.id}
-                    type="button"
-                    onClick={() => navigateToTab(tool.id)}
-                    className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors ${
-                      tool.active
-                        ? 'bg-[#F4F7FA] dark:bg-slate-800 text-[#147FA8] dark:text-[#20B9D2]'
-                        : 'text-[#102747] dark:text-slate-200 hover:bg-[#F4F7FA] dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    {tool.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Account Action */}
-          <div className="hidden sm:flex items-center">
-            {!authReady ? (
-              <span className="text-xs text-[#526477] px-2">...</span>
-            ) : user ? (
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs font-medium rounded-lg border border-[#DCE4EE] text-[#102747] hover:bg-[#F4F7FA] transition-colors whitespace-nowrap shrink-0"
-                title={user.email || undefined}
-              >
-                <UserIcon className="w-3.5 h-3.5 text-[#147FA8]" />
-                <span>{copy.nav.signOut}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleSignIn()}
-                className="inline-flex items-center justify-center px-3 py-2 min-h-[40px] text-xs font-semibold rounded-lg border border-[#DCE4EE] text-[#102747] hover:bg-[#F4F7FA] transition-colors whitespace-nowrap shrink-0"
-              >
-                {copy.nav.signIn}
-              </button>
-            )}
-          </div>
-
-          {/* Mobile / Tablet Hamburger */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="xl:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-[#102747] hover:bg-[#F4F7FA] transition-colors"
-            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </header>
-
-      {/* Mobile & Tablet Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className="xl:hidden bg-white text-[#102747] border-b border-[#DCE4EE] shadow-md px-4 py-4 space-y-4">
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#DCE4EE]">
-            <div
-              className="inline-flex items-center rounded-lg border border-[#DCE4EE] p-0.5 bg-[#F4F7FA]"
-              role="group"
-              aria-label="Mobile Language switch"
-            >
-              <button
-                type="button"
-                onClick={() => handleToggleSiteLang('en')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md ${
-                  siteLang === 'en' ? 'bg-[#102747] text-white' : 'text-[#526477]'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => handleToggleSiteLang('id')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md ${
-                  siteLang === 'id' ? 'bg-[#102747] text-white' : 'text-[#526477]'
-                }`}
-              >
-                ID
-              </button>
-            </div>
-
-            {user ? (
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-medium rounded-lg border border-[#DCE4EE] text-[#102747]"
-              >
-                <UserIcon className="w-3.5 h-3.5 text-[#147FA8]" />
-                <span>{copy.nav.signOut}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleSignIn()}
-                className="px-4 py-2 min-h-[40px] text-xs font-semibold rounded-lg bg-[#147FA8] text-white"
-              >
-                {copy.nav.signIn}
-              </button>
-            )}
-          </div>
-
-          <nav className="grid grid-cols-1 sm:grid-cols-2 gap-1" aria-label="Mobile Navigation">
             {corporateNavItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => navigateToTab(item.id)}
-                className={`text-left px-3 py-2.5 min-h-[44px] rounded-lg text-sm font-medium transition-colors ${
+                className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                   item.active
-                    ? 'bg-[#147FA8] text-white'
-                    : 'text-[#102747] hover:bg-[#F4F7FA]'
+                    ? 'border-[#1686C8] text-[#101E3A] font-semibold'
+                    : 'border-transparent text-[#526477] hover:text-[#101E3A] hover:border-[#DCE4EE]'
                 }`}
               >
                 {item.label}
@@ -988,56 +1018,169 @@ function MainApp() {
             ))}
           </nav>
 
-          <div className="pt-3 border-t border-[#DCE4EE]">
-            <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#147FA8]">
-              {siteLang === 'id' ? 'Perangkat Kerja & Konsultasi' : 'Workspace Tools'}
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-              {workspaceToolItems.map((tool) => (
-                <button
-                  key={tool.id}
-                  type="button"
-                  onClick={() => navigateToTab(tool.id)}
-                  className={`text-left px-3 py-2.5 min-h-[44px] rounded-lg text-xs font-medium transition-colors ${
-                    tool.active
-                      ? 'bg-[#102747] text-white'
-                      : 'text-[#526477] hover:bg-[#F4F7FA] hover:text-[#102747]'
-                  }`}
-                >
-                  {tool.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          {/* Zone 3: PALAPA External Platform CTA + EN|ID + Tools/Workspace + Account + Mobile Hamburger */}
+          <div className="flex items-center gap-1.5 2xl:gap-2 shrink-0">
+            <a
+              href={PALAPA_PLATFORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="PALAPA — https://mr-palapa.ai.studio"
+              className="hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-full bg-[#1686C8] text-white hover:bg-[#1272AC] transition-colors whitespace-nowrap shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{copy.nav.consultation}</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
 
-          <div className="pt-3 border-t border-[#DCE4EE]">
-            <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#147FA8]">
-              {siteLang === 'id' ? 'Modul Layanan' : 'Service Modules'}
+            {/* Language Toggle EN | ID */}
+            <div
+              className="hidden sm:inline-flex items-center rounded-lg border border-[#DCE4EE] p-0.5 bg-[#F6F9FC]"
+              role="group"
+              aria-label="Language switch"
+            >
+              <button
+                type="button"
+                onClick={() => handleToggleSiteLang('en')}
+                className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors ${
+                  siteLang === 'en'
+                    ? 'bg-[#101E3A] text-white'
+                    : 'text-[#526477] hover:text-[#101E3A]'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => handleToggleSiteLang('id')}
+                className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors ${
+                  siteLang === 'id'
+                    ? 'bg-[#101E3A] text-white'
+                    : 'text-[#526477] hover:text-[#101E3A]'
+                }`}
+              >
+                ID
+              </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-              {SERVICE_MODULES.map((svc) => (
+
+            {/* Desktop Workspace & Tools Dropdown (xl+) */}
+            <div className="hidden xl:block relative" ref={toolsDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setToolsMenuOpen((o) => !o)}
+                aria-expanded={toolsMenuOpen}
+                className={`inline-flex items-center gap-1 px-2.5 py-2 min-h-[38px] text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                  workspaceToolItems.some((t) => t.active)
+                    ? 'border-[#1686C8] text-[#1686C8] bg-[#F6F9FC]'
+                    : 'border-[#DCE4EE] text-[#101E3A] hover:bg-[#F6F9FC]'
+                }`}
+              >
+                <FolderKanban className="w-3.5 h-3.5 text-[#1686C8]" />
+                <span>{copy.nav.workspace}</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+              {toolsMenuOpen && (
+                <div className="absolute right-0 mt-2 w-56 rounded-xl bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 shadow-lg py-1.5 z-50">
+                  {workspaceToolItems.map((tool) => (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      onClick={() =>
+                        navigateToTab(
+                          tool.id,
+                          undefined,
+                          tool.section ? { workspaceSection: tool.section } : undefined
+                        )
+                      }
+                      className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors ${
+                        tool.active
+                          ? 'bg-[#F6F9FC] dark:bg-slate-800 text-[#1686C8] dark:text-[#38BDF8]'
+                          : 'text-[#101E3A] dark:text-slate-200 hover:bg-[#F6F9FC] dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {tool.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Account / Login Action */}
+            <div className="hidden sm:flex items-center">
+              {!authReady ? (
+                <span className="text-xs text-[#526477] px-2">...</span>
+              ) : user ? (
                 <button
-                  key={svc.id}
                   type="button"
-                  onClick={() => handleOpenServiceDetail(svc.id)}
-                  className="text-left px-3 py-2 min-h-[40px] rounded-lg text-xs text-[#526477] hover:bg-[#F4F7FA] hover:text-[#102747] transition-colors"
+                  onClick={() =>
+                    navigateToTab('digital-workspace', undefined, { workspaceSection: 'dashboard' })
+                  }
+                  className="inline-flex items-center gap-1.5 px-2.5 2xl:px-3 py-2 min-h-[38px] text-xs font-medium rounded-lg border border-[#DCE4EE] text-[#101E3A] hover:bg-[#F6F9FC] transition-colors whitespace-nowrap shrink-0"
+                  title={user.email || undefined}
                 >
-                  {svc.title}
+                  <UserIcon className="w-3.5 h-3.5 text-[#1686C8]" />
+                  <span>{userProfile?.displayName?.split(' ')[0] || 'Account'}</span>
                 </button>
-              ))}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleSignIn()}
+                  className="inline-flex items-center justify-center px-2.5 2xl:px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg border border-[#DCE4EE] text-[#101E3A] hover:bg-[#F6F9FC] transition-colors whitespace-nowrap shrink-0"
+                >
+                  {copy.nav.signIn}
+                </button>
+              )}
             </div>
+
+            {/* Mobile / Tablet Hamburger */}
+            <button
+              ref={hamburgerButtonRef}
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="xl:hidden inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[#DCE4EE] text-[#101E3A] hover:bg-[#EAF4FB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1686C8]"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-fullscreen-nav"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
-      )}
+      </header>
+
+      {/* Mobile & Tablet Full-Screen Navigation Overlay with Nested Submenus */}
+      <MobileFullScreenNav
+        isOpen={mobileMenuOpen}
+        onClose={() => {
+          setMobileMenuOpen(false);
+          window.setTimeout(() => hamburgerButtonRef.current?.focus(), 20);
+        }}
+        activeTab={activeTab}
+        activeSolutionId={selectedSolutionId}
+        activeIndustrySlug={selectedIndustrySlug}
+        activeWorkspaceSection={workspaceSection}
+        productsFocus={productsFocus}
+        initialCalculatorType={initialCalculatorType}
+        siteLang={siteLang}
+        darkMode={darkMode}
+        accessTier={accessTier}
+        isAuthenticated={Boolean(user)}
+        userEmail={user?.email}
+        navCopy={copy.nav}
+        onNavigateTab={(tab, opts) => navigateToTab(tab, undefined, opts)}
+        onToggleSiteLang={handleToggleSiteLang}
+        onSignIn={() => void handleSignIn()}
+        onSignOut={() => void handleSignOut()}
+      />
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col">
         {activeTab === 'home' && (
           <HomepageView
             siteLang={siteLang}
-            onNavigateTab={(tab) => navigateToTab(tab)}
-            onOpenServiceDetail={handleOpenServiceDetail}
-            onStartConsultation={handleStartConsultation}
+            isAuthenticated={Boolean(user)}
+            onNavigateTab={(tab, opts) => navigateToTab(tab, undefined, opts)}
+            onStartPalapa={handleStartPalapa}
+            onSignIn={() => void handleSignIn()}
           />
         )}
 
@@ -1048,23 +1191,71 @@ function MainApp() {
             serviceId={activeServiceId}
             siteLang={siteLang}
             onSelectServiceDetail={handleOpenServiceDetail}
-            onStartConsultation={(svcId) => handleStartConsultation({ serviceId: svcId })}
-            onBackToServices={() => navigateToTab('services')}
+            onStartConsultation={(svcId) => handleStartPalapa({ serviceId: svcId })}
+            onBackToServices={() => navigateToTab('solutions')}
           />
         )}
-        {activeTab === 'solutions' && <SolutionsView {...sharedSectionProps} />}
-        {activeTab === 'products' && <ProductsView {...sharedSectionProps} />}
-        {activeTab === 'industries' && <IndustriesView {...sharedSectionProps} />}
+
+        {activeTab === 'solutions' && (
+          <SolutionsView
+            {...sharedSectionProps}
+            selectedSolutionId={selectedSolutionId}
+            onSelectSolution={(id) =>
+              navigateToTab('solutions', undefined, { solutionId: id })
+            }
+          />
+        )}
+
+        {activeTab === 'products' && (
+          <ProductsTechnologiesHub
+            siteLang={siteLang}
+            initialHubTab={productsHubTab}
+            initialFocus={productsFocus}
+            initialTechnologyCategoryId={selectedTechCatId}
+            initialTechnologyId={selectedTechId}
+            onStartConsultation={handleStartPalapa}
+            onOpenServiceDetail={handleOpenServiceDetail}
+            onOpenSolutionDetail={(solId) =>
+              navigateToTab('solutions', undefined, { solutionId: solId })
+            }
+            onNavigateTab={(tab, opts) => navigateToTab(tab, undefined, opts)}
+          />
+        )}
+
+        {activeTab === 'industries' && (
+          <IndustriesView
+            {...sharedSectionProps}
+            selectedIndustrySlug={selectedIndustrySlug}
+            onSelectIndustry={(slug) =>
+              navigateToTab('industries', undefined, { industrySlug: slug })
+            }
+          />
+        )}
+
         {activeTab === 'technologies' && <TechnologiesView {...sharedSectionProps} />}
-        {activeTab === 'insights' && <ProjectsInsightsView {...sharedSectionProps} />}
+
+        {activeTab === 'insights' && (
+          <ProjectsInsightsView
+            {...sharedSectionProps}
+            selectedArticleId={selectedArticleId}
+            onSelectArticle={(id) => setSelectedArticleId(id)}
+          />
+        )}
+
         {activeTab === 'contact' && <ContactUsView {...sharedSectionProps} />}
 
         {activeTab === 'workspace' && (
           <AdvisoryConsole
+            siteLang={siteLang}
+            activeDomainId={activePalapaDomain}
+            onSelectDomain={setActivePalapaDomain}
             activeServiceId={activeServiceId}
             onSelectService={handleOpenServiceWorkspace}
             onBackHome={() => navigateToTab('home')}
             onOpenCalculators={() => navigateToTab('calculators')}
+            onOpenWorkspace={() =>
+              navigateToTab('digital-workspace', undefined, { workspaceSection: 'dashboard' })
+            }
             sessions={sessions}
             activeSessionId={activeSessionId}
             messages={messages}
@@ -1079,7 +1270,10 @@ function MainApp() {
             errorBanner={errorBanner}
             calculationContext={calculationContext}
             onClearCalculationContext={() => setCalculationContext(null)}
-            onSelectSession={(id) => void handleSelectSession(id)}
+            onSelectSession={(id) => {
+              void handleSelectSession(id);
+              navigateToTab('workspace');
+            }}
             onNewSession={handleNewSession}
             onDeleteSession={(id) => void handleDeleteSession(id)}
             onChangeMode={setMode}
@@ -1093,10 +1287,72 @@ function MainApp() {
           />
         )}
 
+        {activeTab === 'digital-workspace' && (
+          <ValnusaWorkspaceView
+            siteLang={siteLang}
+            darkMode={darkMode}
+            onToggleDarkMode={() => setDarkMode((d) => !d)}
+            onToggleSiteLang={handleToggleSiteLang}
+            activeSection={workspaceSection}
+            onSelectSection={setWorkspaceSection}
+            isAuthenticated={Boolean(user)}
+            uid={user?.uid || null}
+            userEmail={user?.email || null}
+            userProfile={userProfile}
+            onProfileUpdated={setUserProfile}
+            accessTier={accessTier}
+            isAdmin={isAdmin}
+            dataLoading={dataLoading}
+            onSignIn={() => void handleSignIn()}
+            onSignOut={() => void handleSignOut()}
+            onReverifyTier={() => verifyBackendAndLoadData(user)}
+            activeDomainId={activePalapaDomain}
+            onSelectDomain={setActivePalapaDomain}
+            activeServiceId={activeServiceId}
+            onSelectService={setActiveServiceId}
+            sessions={sessions}
+            activeSessionId={activeSessionId}
+            messages={messages}
+            mode={mode}
+            industry={industry}
+            language={language}
+            outputFormat={outputFormat}
+            isStreaming={isStreaming}
+            streamingText={streamingText}
+            errorBanner={errorBanner}
+            calculationContext={calculationContext}
+            onClearCalculationContext={() => setCalculationContext(null)}
+            onSelectSession={(id) => void handleSelectSession(id)}
+            onNewSession={handleNewSession}
+            onDeleteSession={handleDeleteSession}
+            onChangeMode={setMode}
+            onChangeIndustry={setIndustry}
+            onChangeLanguage={setLanguage}
+            onChangeOutputFormat={setOutputFormat}
+            onSendMessage={handleSendMessage}
+            onStopStreaming={handleStopStreaming}
+            onDismissError={() => setErrorBanner(null)}
+            initialCalculatorType={initialCalculatorType}
+            assessments={assessments}
+            savedReports={savedReports}
+            onSendToAdvisor={handleSendCalculationToAdvisor}
+            onSaveAssessment={handleSaveAssessment}
+            onAnalyzeAssessment={handleAnalyzeSavedAssessment}
+            onDeleteAssessment={handleDeleteAssessment}
+            onSaveReportRecord={handleSaveReportRecord}
+            onUpdateReportStatus={handleUpdateReportStatus}
+            onDeleteReportRecord={handleDeleteReportRecord}
+            onFollowUpInConsole={handleFollowUpFromReport}
+            onLaunchInternalAdvisory={handleLaunchInternalBrief}
+            getIdToken={() => (user ? user.getIdToken() : Promise.resolve(null))}
+          />
+        )}
+
         {activeTab === 'calculators' && (
           <EngineeringCalculators
             industry={industry}
             isAuthenticated={Boolean(user)}
+            initialCalculatorType={initialCalculatorType}
             onSendToAdvisor={handleSendCalculationToAdvisor}
             onSaveAssessment={handleSaveAssessment}
           />
@@ -1129,13 +1385,16 @@ function MainApp() {
             sessions={sessions}
             assessments={assessments}
             onSignIn={() => void handleSignIn()}
-            onOpenSession={(id) => void handleSelectSession(id)}
+            onOpenSession={(id) => {
+              void handleSelectSession(id);
+              navigateToTab('workspace');
+            }}
             onDeleteSession={handleDeleteSession}
             onAnalyzeAssessment={handleAnalyzeSavedAssessment}
             onDeleteAssessment={handleDeleteAssessment}
             onStartNewConsultation={() => {
               handleNewSession();
-              handleStartConsultation({ serviceId: 'technical-assistant' });
+              handleStartPalapa({ domainId: 'engineering' });
             }}
           />
         )}
@@ -1154,8 +1413,8 @@ function MainApp() {
         )}
       </main>
 
-      {/* Official VALNUSA Deep Navy Blue Footer */}
-      <footer className="bg-[#102747] text-white border-t border-white/10">
+      {/* Official VALNUSA Deep Navy Footer */}
+      <footer className="bg-[#101E3A] text-white border-t border-white/10 pb-16 xl:pb-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <ValnusaBrandMark variant="footer" compact />
@@ -1165,6 +1424,9 @@ function MainApp() {
               </div>
               <div className="text-[11px] text-slate-300">
                 Integrated Intelligence for Industrial Excellence
+              </div>
+              <div className="text-[11px] text-[#75D3F5]">
+                valnusa.solutions@gmail.com · https://valnusa.ai.studio
               </div>
             </div>
           </div>
@@ -1179,10 +1441,10 @@ function MainApp() {
             </button>
             <button
               type="button"
-              onClick={() => navigateToTab('services')}
+              onClick={() => navigateToTab('about')}
               className="hover:text-white transition-colors"
             >
-              {copy.nav.services}
+              {copy.nav.about}
             </button>
             <button
               type="button"
@@ -1193,13 +1455,6 @@ function MainApp() {
             </button>
             <button
               type="button"
-              onClick={() => navigateToTab('products')}
-              className="hover:text-white transition-colors"
-            >
-              {copy.nav.products}
-            </button>
-            <button
-              type="button"
               onClick={() => navigateToTab('industries')}
               className="hover:text-white transition-colors"
             >
@@ -1207,25 +1462,34 @@ function MainApp() {
             </button>
             <button
               type="button"
+              onClick={() => navigateToTab('products')}
+              className="hover:text-white transition-colors"
+            >
+              {copy.nav.productsAndTech}
+            </button>
+            <button
+              type="button"
               onClick={() => navigateToTab('insights')}
               className="hover:text-white transition-colors"
             >
-              {copy.nav.insights}
+              {copy.nav.knowledgeCenter}
             </button>
             <button
               type="button"
               onClick={() => navigateToTab('contact')}
               className="hover:text-white transition-colors"
             >
-              {copy.nav.contact}
+              {copy.nav.contactPartnership}
             </button>
-            <button
-              type="button"
-              onClick={() => handleStartConsultation({ serviceId: 'technical-assistant' })}
-              className="text-[#20B9D2] font-semibold hover:text-white transition-colors"
+            <a
+              href={PALAPA_PLATFORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[#38BDF8] font-semibold hover:text-white transition-colors"
             >
-              {copy.nav.consultation}
-            </button>
+              <span>PALAPA (mr-palapa.ai.studio)</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
@@ -1237,6 +1501,14 @@ function MainApp() {
           </div>
         </div>
       </footer>
+
+      {/* Mobile Sticky Bottom Navigation Bar (< xl) */}
+      <MobileBottomNav
+        activeTab={activeTab}
+        siteLang={siteLang}
+        onNavigateTab={(tab) => navigateToTab(tab)}
+        onOpenMore={() => setMobileMenuOpen(true)}
+      />
     </div>
   );
 }

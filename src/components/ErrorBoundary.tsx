@@ -23,7 +23,7 @@ export class ErrorBoundary extends React.Component<
   }
 
   override componentDidCatch(error: Error, info: React.ErrorInfo): void {
-    console.error('VTBA ErrorBoundary caught:', error, info);
+    console.error('VALNUSA ErrorBoundary caught:', error, info);
   }
 
   override render(): React.ReactNode {
@@ -59,7 +59,7 @@ export class ErrorBoundary extends React.Component<
                   className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 transition-colors"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  Reload Workspace
+                  Reload Page
                 </button>
               </div>
             </div>

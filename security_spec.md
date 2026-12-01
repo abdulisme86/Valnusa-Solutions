@@ -1,4 +1,4 @@
-# VALNUSA Technical Business Advisor (VTBA) — Firestore Security Specification
+# VALNUSA Technical Business Advisor — Firestore Security Specification
 
 ## 1. Data Invariants
 1. **Strict Ownership**: Every `/sessions/{sessionId}`, `/sessions/{sessionId}/messages/{messageId}`, and `/assessments/{assessmentId}` document MUST have `ownerId == request.auth.uid`.

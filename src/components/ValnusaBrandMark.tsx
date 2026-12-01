@@ -22,7 +22,7 @@ export const ValnusaBrandMark: React.FC<ValnusaBrandMarkProps> = ({
         <span
           className={`font-display font-bold tracking-tight ${
             compact ? 'text-base' : 'text-lg'
-          } ${isFooter ? 'text-white' : 'text-[#102747]'}`}
+          } ${isFooter ? 'text-white' : 'text-[#101E3A]'}`}
         >
           VALNUSA
         </span>

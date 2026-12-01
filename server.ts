@@ -7,10 +7,10 @@ import { GoogleGenAI, ThinkingLevel, Type, type Content, type Part } from '@goog
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import nodemailer from 'nodemailer';
-import { renderVtbaPdfBuffer } from './server/reportPdf.ts';
+import { renderValnusaPdfBuffer } from './server/reportPdf.ts';
 import {
   buildReportComposerPrompt,
-  buildVtbaSystemInstruction,
+  buildValnusaSystemInstruction,
   type AccessTier,
   type AdvisoryMode,
   type LanguagePreference,
@@ -269,7 +269,7 @@ async function startServer() {
     res.json(caller);
   });
 
-  // Streaming VTBA Advisory endpoint
+  // Streaming VALNUSA Advisory endpoint
   app.post('/api/advise/stream', async (req: Request, res: Response) => {
     const caller = await resolveVerifiedCaller(req);
     const body = (req.body || {}) as AdviseRequestBody;
@@ -305,7 +305,7 @@ async function startServer() {
         ? body.calculationContext.trim().slice(0, 6000)
         : null;
 
-    const systemInstruction = buildVtbaSystemInstruction({
+    const systemInstruction = buildValnusaSystemInstruction({
       accessTier: caller.accessTier,
       mode,
       industry,
@@ -343,7 +343,7 @@ async function startServer() {
       currentParts.push({ text: userMessage.slice(0, 24000) });
     } else {
       currentParts.push({
-        text: 'Please analyze the attached technical image or document according to VTBA Section 11 (Image & Document Analysis).',
+        text: 'Please analyze the attached technical image or document according to Section 11 (Image & Document Analysis).',
       });
     }
 
@@ -397,7 +397,7 @@ async function startServer() {
       res.end();
     } catch (err: unknown) {
       const parsed = parseGeminiError(err);
-      console.error('VTBA stream error:', err);
+      console.error('Advisory stream error:', err);
       if (!res.writableEnded) {
         sendEvent({ type: 'error', error: parsed.message, statusCode: parsed.statusCode });
         res.end();
@@ -460,7 +460,7 @@ async function startServer() {
           model: 'gemini-4-hydrogen',
           contents: prompt,
           config: {
-            systemInstruction: buildVtbaSystemInstruction({
+            systemInstruction: buildValnusaSystemInstruction({
               accessTier: caller.accessTier,
               mode: 'integrated',
               industry,
@@ -538,8 +538,8 @@ async function startServer() {
     }
 
     try {
-      const reportNumber = (body.reportNumber || `VTBA-RPT-${Date.now()}`).slice(0, 64);
-      const { pdfBuffer, pageCount } = await renderVtbaPdfBuffer({
+      const reportNumber = (body.reportNumber || `VNS-RPT-${Date.now()}`).slice(0, 64);
+      const { pdfBuffer, pageCount } = await renderValnusaPdfBuffer({
         reportNumber,
         title: String(body.title).slice(0, 180),
         reportType: String(body.reportType || 'Technical Advisory Report').slice(0, 80),
@@ -650,8 +650,8 @@ async function startServer() {
       const info = await transporter.sendMail({
         from: smtp.from,
         to: recipient,
-        subject: `[${body.reportNumber || 'VALNUSA VTBA'}] ${body.title || 'Technical Business Advisory Report'}`,
-        text: `Dear Recipient,\n\nAttached is the VALNUSA Technical Business Advisor preliminary report (${body.reportNumber || 'VTBA'}).\n\nExecutive Summary:\n${(body.executiveSummary || '').slice(0, 1500)}\n\nNote: This AI-generated preliminary assessment is advisory and must be verified by qualified engineers prior to execution.\n\nVALNUSA — Industrial Technology & Engineering Solutions\nPowered by Excellence`,
+        subject: `[${body.reportNumber || 'VALNUSA'}] ${body.title || 'Engineering & Business Advisory Report'}`,
+        text: `Dear Recipient,\n\nAttached is the VALNUSA preliminary engineering & business advisory report (${body.reportNumber || 'VALNUSA'}), prepared with PALAPA (Mr. Palapa · https://mr-palapa.ai.studio).\n\nExecutive Summary:\n${(body.executiveSummary || '').slice(0, 1500)}\n\nNote: This AI-generated preliminary assessment is advisory and must be verified by qualified engineers prior to execution.\n\nVALNUSA — Industrial Technology & Engineering Solutions\nPowered by Excellence`,
         attachments: [
           {
             filename: String(body.fileName),

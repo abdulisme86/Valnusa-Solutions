@@ -2,15 +2,18 @@ import React, { useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
+  ArrowUpRight,
   Check,
   Copy,
   Download,
   FileText,
+  FolderKanban,
   Image as ImageIcon,
   Menu,
   Paperclip,
   Plus,
   Send,
+  Sparkles,
   Square,
   Trash2,
   X,
@@ -18,6 +21,7 @@ import {
 import {
   ADVISORY_MODES,
   INDUSTRY_VERTICALS,
+  PALAPA_PLATFORM_URL,
   SERVICE_MODULES,
   type AccessTier,
   type AdvisoryMessage,
@@ -26,14 +30,22 @@ import {
   type AttachmentItem,
   type LanguagePreference,
   type OutputFormat,
+  type PalapaDomainId,
   type ServiceModuleId,
+  type SiteLanguage,
 } from '../types/vtba';
+import { PALAPA_DOMAINS, PALAPA_MEDIA, SERVICE_BANNER_MEDIA } from '../data/valnusaContent';
 
 interface AdvisoryConsoleProps {
+  siteLang?: SiteLanguage;
+  activeDomainId?: PalapaDomainId;
+  onSelectDomain?: (domainId: PalapaDomainId) => void;
   activeServiceId: ServiceModuleId;
   onSelectService: (serviceId: ServiceModuleId) => void;
   onBackHome?: () => void;
   onOpenCalculators?: () => void;
+  onOpenWorkspace?: () => void;
+  embeddedInWorkspace?: boolean;
   sessions: AdvisorySession[];
   activeSessionId: string | null;
   messages: AdvisoryMessage[];
@@ -62,10 +74,15 @@ interface AdvisoryConsoleProps {
 }
 
 export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
+  siteLang = 'en',
+  activeDomainId,
+  onSelectDomain,
   activeServiceId,
   onSelectService,
   onBackHome,
   onOpenCalculators,
+  onOpenWorkspace,
+  embeddedInWorkspace = false,
   sessions,
   activeSessionId,
   messages,
@@ -92,17 +109,35 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
   onDismissError,
   onCreateReport,
 }) => {
+  const isId = siteLang === 'id';
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [bannerImgFailed, setBannerImgFailed] = useState(false);
+  const [failedBannerIds, setFailedBannerIds] = useState<Record<string, boolean>>({});
+  const [palapaHeroFailed, setPalapaHeroFailed] = useState(false);
   const [inspectImgFailed, setInspectImgFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeService =
     SERVICE_MODULES.find((s) => s.id === activeServiceId) || SERVICE_MODULES[0];
+
+  const resolvedDomain =
+    PALAPA_DOMAINS.find((d) => d.id === activeDomainId) ||
+    PALAPA_DOMAINS.find((d) => d.mappedService === activeService.id) ||
+    PALAPA_DOMAINS[0];
+
+  const activeBannerMedia = SERVICE_BANNER_MEDIA[activeService.id];
+  const isBannerFailed = Boolean(failedBannerIds[activeService.id]);
+
+  const handleChooseDomain = (domainId: PalapaDomainId) => {
+    const dom = PALAPA_DOMAINS.find((d) => d.id === domainId);
+    if (!dom) return;
+    onSelectDomain?.(domainId);
+    onSelectService(dom.mappedService);
+    onChangeMode(dom.defaultMode);
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setUploadError(null);
@@ -176,7 +211,7 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `valnusa-advisory-report-${index + 1}.md`;
+    anchor.download = `palapa-advisory-report-${index + 1}.md`;
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -184,11 +219,15 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
   const activeModeMeta = ADVISORY_MODES.find((m) => m.id === mode) || ADVISORY_MODES[0];
 
   return (
-    <div className="flex flex-1 min-h-[calc(100vh-4rem)] bg-[#F4F7FA] dark:bg-slate-950">
+    <div
+      className={`flex flex-1 ${
+        embeddedInWorkspace ? 'min-h-[680px]' : 'min-h-[calc(100vh-4rem)]'
+      } bg-[#F6F9FC] dark:bg-[#070D19]`}
+    >
       {/* Mobile Sidebar Drawer Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-900/45 lg:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
@@ -198,27 +237,48 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
       <aside
         className={`${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        } fixed inset-y-0 left-0 z-40 w-[272px] shrink-0 bg-white dark:bg-slate-900 border-r border-[#DCE4EE] dark:border-slate-800 flex flex-col transition-transform duration-150 lg:static lg:translate-x-0`}
+        } fixed inset-y-0 left-0 z-40 w-[276px] shrink-0 bg-white dark:bg-slate-900 border-r border-[#DCE4EE] dark:border-slate-800 flex flex-col transition-transform duration-150 lg:static lg:translate-x-0`}
       >
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-[#1686C8] dark:text-[#38BDF8]">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>PALAPA</span>
+              </div>
+              <div className="text-xs font-semibold text-[#101E3A] dark:text-white">
+                Mr. Palapa Intelligence
+              </div>
+              <a
+                href={PALAPA_PLATFORM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#1686C8] dark:text-[#38BDF8] hover:underline"
+              >
+                <span>mr-palapa.ai.studio</span>
+                <ArrowUpRight className="w-3 h-3" />
+              </a>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              className="p-2 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 lg:hidden"
+              aria-label="Close sidebar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => {
               onNewSession();
               setSidebarOpen(false);
             }}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] text-sm font-medium rounded-lg bg-[#102747] text-white hover:bg-[#147FA8] dark:bg-[#147FA8] dark:hover:bg-[#116b8e] transition-colors whitespace-nowrap"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[42px] text-sm font-medium rounded-lg bg-[#101E3A] text-white hover:bg-[#1686C8] dark:bg-[#1686C8] dark:hover:bg-[#1272AC] transition-colors whitespace-nowrap"
           >
             <Plus className="w-4 h-4 shrink-0" />
-            New Consultation
-          </button>
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(false)}
-            className="p-2 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 lg:hidden"
-            aria-label="Close sidebar"
-          >
-            <X className="w-4 h-4" />
+            {isId ? 'Konsultasi Baru' : 'New Consultation'}
           </button>
         </div>
 
@@ -226,7 +286,7 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
         <div className="p-4 space-y-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              Advisory Operating Mode
+              {isId ? 'Mode Operasi PALAPA' : 'PALAPA Operating Mode'}
             </label>
             <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
               {ADVISORY_MODES.map((m) => (
@@ -236,8 +296,8 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                   onClick={() => onChangeMode(m.id)}
                   className={`px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap truncate ${
                     mode === m.id
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      ? 'bg-white dark:bg-slate-900 text-[#101E3A] dark:text-slate-100 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#101E3A] dark:hover:text-slate-200'
                   }`}
                 >
                   {m.shortLabel}
@@ -254,13 +314,13 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
               htmlFor="industry-select"
               className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5"
             >
-              Industry Vertical
+              {isId ? 'Sektor Industri' : 'Industry Vertical'}
             </label>
             <select
               id="industry-select"
               value={industry}
               onChange={(e) => onChangeIndustry(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#101E3A] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1686C8]"
             >
               {INDUSTRY_VERTICALS.map((ind) => (
                 <option key={ind} value={ind}>
@@ -272,7 +332,7 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              Advisory Language
+              {isId ? 'Bahasa Respons' : 'Response Language'}
             </label>
             <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
               {[
@@ -286,8 +346,8 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                   onClick={() => onChangeLanguage(lang.id)}
                   className={`px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                     language === lang.id
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      ? 'bg-white dark:bg-slate-900 text-[#101E3A] dark:text-slate-100 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#101E3A] dark:hover:text-slate-200'
                   }`}
                 >
                   {lang.label}
@@ -298,7 +358,7 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              Output Format
+              {isId ? 'Format Output' : 'Output Format'}
             </label>
             <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
               {[
@@ -311,8 +371,8 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                   onClick={() => onChangeOutputFormat(fmt.id)}
                   className={`px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap truncate ${
                     outputFormat === fmt.id
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      ? 'bg-white dark:bg-slate-900 text-[#101E3A] dark:text-slate-100 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#101E3A] dark:hover:text-slate-200'
                   }`}
                 >
                   {fmt.label}
@@ -325,14 +385,18 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
         {/* Consultation History */}
         <div className="flex-1 overflow-y-auto p-3">
           <div className="px-2 pb-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
-            <span>Consultations</span>
+            <span>{isId ? 'Riwayat Konsultasi' : 'Consultations'}</span>
             <span className="font-mono tabular-nums">{sessions.length}</span>
           </div>
 
           {sessions.length === 0 ? (
             <div className="px-2 py-6 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               {isAuthenticated
-                ? 'Start a consultation to save your advisory history across sessions.'
+                ? isId
+                  ? 'Mulai konsultasi dengan Mr. Palapa (PALAPA) untuk menyimpan riwayat analisis Anda.'
+                  : 'Start a consultation with Mr. Palapa (PALAPA) to persist advisory history across sessions.'
+                : isId
+                ? 'Masuk dengan Google untuk menyimpan riwayat konsultasi lintas perangkat.'
                 : 'Sign in with Google to persist advisory sessions across devices.'}
             </div>
           ) : (
@@ -344,7 +408,7 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                     key={sess.id}
                     className={`group flex items-start justify-between gap-2 px-2.5 py-2 rounded-lg transition-colors ${
                       isActive
-                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
+                        ? 'bg-slate-100 dark:bg-slate-800 text-[#101E3A] dark:text-slate-100'
                         : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                     }`}
                   >
@@ -377,34 +441,34 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
         </div>
       </aside>
 
-      {/* Main Advisory Viewport */}
+      {/* Main PALAPA Intelligence Viewport */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Service Switcher & Context Toolbar */}
+        {/* Domain Switcher & Context Toolbar */}
         <div className="bg-white dark:bg-slate-900 border-b border-[#DCE4EE] dark:border-slate-800">
           <div className="px-4 sm:px-6 pt-2.5 pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 overflow-x-auto">
-            {onBackHome && (
+            {onBackHome && !embeddedInWorkspace && (
               <button
                 type="button"
                 onClick={onBackHome}
-                className="px-2.5 py-1.5 text-xs font-medium text-[#526477] dark:text-slate-400 hover:text-[#102747] dark:hover:text-white whitespace-nowrap shrink-0"
+                className="px-2.5 py-1.5 text-xs font-medium text-[#526477] dark:text-slate-400 hover:text-[#101E3A] dark:hover:text-white whitespace-nowrap shrink-0"
               >
                 Home /
               </button>
             )}
-            {SERVICE_MODULES.map((svc) => {
-              const active = svc.id === activeService.id;
+            {PALAPA_DOMAINS.map((dom) => {
+              const active = dom.id === resolvedDomain.id;
               return (
                 <button
-                  key={svc.id}
+                  key={dom.id}
                   type="button"
-                  onClick={() => onSelectService(svc.id)}
+                  onClick={() => handleChooseDomain(dom.id)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors ${
                     active
-                      ? 'bg-[#102747] text-white dark:bg-[#147FA8]'
-                      : 'text-[#526477] dark:text-slate-400 hover:bg-[#F4F7FA] dark:hover:bg-slate-800 hover:text-[#102747] dark:hover:text-white'
+                      ? 'bg-[#101E3A] text-white dark:bg-[#1686C8]'
+                      : 'text-[#526477] dark:text-slate-400 hover:bg-[#F6F9FC] dark:hover:bg-slate-800 hover:text-[#101E3A] dark:hover:text-white'
                   }`}
                 >
-                  {svc.shortTitle}
+                  {dom.code} · {dom.shortTitle[siteLang]}
                 </button>
               );
             })}
@@ -415,23 +479,21 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="p-2 -ml-2 min-h-[40px] min-w-[40px] flex items-center justify-center text-[#526477] dark:text-slate-400 hover:text-[#102747] dark:hover:text-slate-100 lg:hidden"
-                aria-label="Open consultation settings"
+                className="p-2 -ml-2 min-h-[40px] min-w-[40px] flex items-center justify-center text-[#526477] dark:text-slate-400 hover:text-[#101E3A] dark:hover:text-slate-100 lg:hidden"
+                aria-label="Open PALAPA consultation settings"
               >
                 <Menu className="w-4 h-4" />
               </button>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#526477] dark:text-slate-400 min-w-0">
-                <span className="font-semibold text-[#102747] dark:text-slate-100 truncate">
-                  {activeService.title} Workspace
+                <span className="font-semibold text-[#101E3A] dark:text-slate-100 truncate">
+                  PALAPA · Mr. Palapa · {resolvedDomain.title[siteLang]}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="truncate">{activeModeMeta.shortLabel}</span>
-                <span aria-hidden="true">·</span>
-                <span className="truncate">{industry}</span>
                 {accessTier === 'internal_verified' && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-[#147FA8] dark:text-[#20B9D2] font-medium">
+                    <span className="text-[#1686C8] dark:text-[#38BDF8] font-medium">
                       Internal Authorized
                     </span>
                   </>
@@ -440,81 +502,122 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={PALAPA_PLATFORM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#1686C8]/30 bg-[#EBF7FD] dark:bg-sky-950/40 text-[#1686C8] dark:text-[#38BDF8] hover:bg-[#1686C8] hover:text-white transition-colors whitespace-nowrap"
+              >
+                <span>{isId ? 'Buka Platform PALAPA' : 'Open PALAPA'}</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </a>
+              {onOpenWorkspace && !embeddedInWorkspace && (
+                <button
+                  type="button"
+                  onClick={onOpenWorkspace}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE4EE] dark:border-slate-700 text-[#101E3A] dark:text-slate-200 hover:bg-[#F6F9FC] dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                >
+                  <FolderKanban className="w-3.5 h-3.5 text-[#1686C8]" />
+                  VALNUSA Workspace
+                </button>
+              )}
               {messages.length > 0 && (
                 <button
                   type="button"
                   onClick={onNewSession}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE4EE] dark:border-slate-700 text-[#526477] dark:text-slate-300 hover:bg-[#F4F7FA] dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE4EE] dark:border-slate-700 text-[#526477] dark:text-slate-300 hover:bg-[#F6F9FC] dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
                 >
-                  Clear Conversation
+                  {isId ? 'Bersihkan' : 'Clear Thread'}
                 </button>
               )}
               {messages.length > 0 && !isStreaming && onCreateReport && (
                 <button
                   type="button"
                   onClick={onCreateReport}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#147FA8] text-white hover:bg-[#116b8e] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#1686C8] text-white hover:bg-[#1272AC] transition-colors whitespace-nowrap"
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  Create Report
+                  {isId ? 'Buat Laporan PDF' : 'Create Report'}
                 </button>
               )}
             </div>
           </div>
         </div>
 
-        {/* Scrollable Advisory Thread or Welcome Briefing */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+        {/* Scrollable Advisory Thread or PALAPA Welcome Workspace */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 pb-20 xl:pb-6">
           <div className="max-w-4xl mx-auto">
             {messages.length === 0 && !isStreaming ? (
               <div className="space-y-6">
-                {/* Active Service Workspace Welcome Card */}
+                {/* PALAPA Welcome Card */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl overflow-hidden">
                   <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between">
                     <div>
-                      <div className="text-xs font-semibold text-[#147FA8] dark:text-[#20B9D2]">
-                        VALNUSA · {activeService.indexLabel}
+                      <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8]">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>PALAPA · MR. PALAPA</span>
                       </div>
-                      <h1 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#102747] dark:text-slate-100 text-balance">
-                        {activeService.title} Workspace
+                      <h1 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#101E3A] dark:text-slate-100 text-balance">
+                        {isId
+                          ? 'Apa yang ingin Anda analisis hari ini?'
+                          : 'What would you like to explore today?'}
                       </h1>
-                      <p className="mt-3 text-sm sm:text-[15px] text-[#526477] dark:text-slate-300 leading-relaxed max-w-xl">
-                        {activeService.workspaceWelcome}
+                      <p className="mt-2.5 text-sm text-[#526477] dark:text-slate-300 leading-relaxed max-w-xl">
+                        {resolvedDomain.description[siteLang]} {activeService.workspaceWelcome}
                       </p>
                       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#526477] dark:text-slate-400">
                         {activeService.scope.slice(0, 4).map((scItem) => (
                           <span key={scItem} className="inline-flex items-center gap-1.5">
-                            <span className="w-1 h-1 rounded-full bg-[#20B9D2]" aria-hidden="true" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" aria-hidden="true" />
                             {scItem}
                           </span>
                         ))}
                       </div>
                     </div>
                     <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-[#526477] dark:text-slate-400">
-                      <span>Automatic domain identification enabled</span>
+                      <a
+                        href={PALAPA_PLATFORM_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#101E3A] dark:text-slate-200 hover:text-[#1686C8] dark:hover:text-[#38BDF8] transition-colors"
+                      >
+                        <span>
+                          {isId
+                            ? 'PALAPA Platform · mr-palapa.ai.studio'
+                            : 'PALAPA Platform · mr-palapa.ai.studio'}
+                        </span>
+                        <ArrowUpRight className="w-3.5 h-3.5 text-[#1686C8]" />
+                      </a>
                       {onOpenCalculators && (
                         <button
                           type="button"
                           onClick={onOpenCalculators}
-                          className="font-semibold text-[#147FA8] dark:text-[#20B9D2] hover:underline"
+                          className="font-semibold text-[#1686C8] dark:text-[#38BDF8] hover:underline"
                         >
-                          Open Engineering &amp; ROI Calculators
+                          {isId
+                            ? 'Buka Kalkulator Teknik & ROI'
+                            : 'Open Engineering & ROI Calculators'}
                         </button>
                       )}
                     </div>
                   </div>
-                  <div className="lg:col-span-5 relative min-h-[190px] bg-[#102747]">
-                    {!bannerImgFailed ? (
+                  <div className="lg:col-span-5 relative min-h-[190px] bg-[#101E3A]">
+                    {!palapaHeroFailed && !isBannerFailed ? (
                       <img
-                        src="/src/assets/images/valnusa_engineering_banner_1795835883373.jpg"
-                        alt="Industrial centrifugal pump and stainless steel piping manifold in a manufacturing facility"
+                        key={resolvedDomain.id}
+                        src={resolvedDomain.id === 'technology' || resolvedDomain.id === 'research' ? PALAPA_MEDIA.src : activeBannerMedia.src}
+                        alt={PALAPA_MEDIA.alt}
                         referrerPolicy="no-referrer"
-                        onError={() => setBannerImgFailed(true)}
+                        onError={() => {
+                          setPalapaHeroFailed(true);
+                          setFailedBannerIds((prev) => ({ ...prev, [activeService.id]: true }));
+                        }}
                         className="w-full h-full object-cover opacity-90"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center p-6 text-xs text-sky-100">
-                        VALNUSA · {activeService.title}
+                      <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-xs text-sky-100">
+                        <Sparkles className="w-6 h-6 text-[#38BDF8] mb-2" />
+                        <span>PALAPA · {resolvedDomain.title[siteLang]}</span>
                       </div>
                     )}
                   </div>
@@ -538,55 +641,88 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                     )}
                   </div>
                   <div className="md:col-span-8 p-5 sm:p-6 flex flex-col justify-center">
-                    <h2 className="font-display text-base font-bold text-[#102747] dark:text-slate-100">
-                      Equipment Photo &amp; Datasheet Review
+                    <h2 className="font-display text-base font-bold text-[#101E3A] dark:text-slate-100">
+                      {isId
+                        ? 'Inspeksi Foto Peralatan, P&ID & Datasheet'
+                        : 'Equipment Photo, P&ID & Datasheet Review'}
                     </h2>
                     <p className="mt-1.5 text-sm text-[#526477] dark:text-slate-400 leading-relaxed">
-                      Attach pump curves, P&amp;ID excerpts, nameplate photos, vibration spectra, or
-                      PDF datasheets directly below. VTBA separates visible observations from
-                      inferred conditions and states missing parameters transparently.
+                      {isId
+                        ? 'Lampirkan kurva pompa, potongan P&ID, foto nameplate, spektrum vibrasi, atau datasheet PDF. Mr. Palapa memisahkan pengamatan terverifikasi dari asumsi dan mencatat parameter yang belum tersedia secara transparan.'
+                        : 'Attach pump curves, P&ID excerpts, nameplate photos, vibration spectra, or PDF datasheets directly below. Mr. Palapa separates verified observations from assumptions and identifies missing parameters transparently.'}
                     </p>
                     <div className="mt-3">
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] text-xs font-medium rounded-lg border border-[#DCE4EE] dark:border-slate-700 text-[#102747] dark:text-slate-200 hover:bg-[#F4F7FA] dark:hover:bg-slate-800 transition-colors"
+                        className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] text-xs font-medium rounded-lg border border-[#DCE4EE] dark:border-slate-700 text-[#101E3A] dark:text-slate-200 hover:bg-[#F6F9FC] dark:hover:bg-slate-800 transition-colors"
                       >
-                        <Paperclip className="w-3.5 h-3.5 text-[#147FA8]" />
-                        Attach Photo or Datasheet
+                        <Paperclip className="w-3.5 h-3.5 text-[#1686C8]" />
+                        {isId ? 'Lampirkan Foto atau Datasheet' : 'Attach Photo or Datasheet'}
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Service Starter Scenarios */}
+                {/* Contextual PALAPA Starters for Active Domain */}
                 <div>
-                  <h2 className="font-display text-sm font-bold text-[#102747] dark:text-slate-100 mb-3">
-                    {activeService.title} Consultation Starters
+                  <h2 className="font-display text-sm font-bold text-[#101E3A] dark:text-slate-100 mb-3">
+                    {resolvedDomain.title[siteLang]} —{' '}
+                    {isId ? 'Contoh Kasus Konsultasi' : 'Consultation Starters'}
                   </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {activeService.starterPrompts.map((sc) => (
+                    {resolvedDomain.samplePrompts.map((sc) => (
                       <button
-                        key={sc.title}
+                        key={sc.title.en}
                         type="button"
                         onClick={() => {
-                          onChangeMode(activeService.defaultMode);
+                          onChangeMode(resolvedDomain.defaultMode);
                           onChangeIndustry(sc.industry);
                           setInput(sc.prompt);
                         }}
-                        className="text-left p-4 bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl hover:border-[#147FA8] dark:hover:border-[#20B9D2] transition-colors min-h-[44px]"
+                        className="text-left p-4 bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl hover:border-[#1686C8] dark:hover:border-[#38BDF8] transition-colors min-h-[44px]"
                       >
-                        <div className="text-xs text-[#147FA8] dark:text-[#20B9D2] font-medium">
-                          {sc.meta} · {sc.industry}
+                        <div className="text-xs text-[#1686C8] dark:text-[#38BDF8] font-medium">
+                          {resolvedDomain.shortTitle[siteLang]} · {sc.industry}
                         </div>
-                        <div className="mt-1 font-display text-sm font-bold text-[#102747] dark:text-slate-100">
-                          {sc.title}
+                        <div className="mt-1 font-display text-sm font-bold text-[#101E3A] dark:text-slate-100">
+                          {sc.title[siteLang]}
                         </div>
                         <p className="mt-1.5 text-xs text-[#526477] dark:text-slate-400 line-clamp-2 leading-relaxed">
                           {sc.prompt}
                         </p>
                       </button>
                     ))}
+                    {activeService.starterPrompts
+                      .filter(
+                        (sp) =>
+                          !resolvedDomain.samplePrompts.some(
+                            (dp) => dp.prompt.slice(0, 35) === sp.prompt.slice(0, 35)
+                          )
+                      )
+                      .slice(0, 2)
+                      .map((sc) => (
+                        <button
+                          key={sc.title}
+                          type="button"
+                          onClick={() => {
+                            onChangeMode(activeService.defaultMode);
+                            onChangeIndustry(sc.industry);
+                            setInput(sc.prompt);
+                          }}
+                          className="text-left p-4 bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl hover:border-[#1686C8] dark:hover:border-[#38BDF8] transition-colors min-h-[44px]"
+                        >
+                          <div className="text-xs text-[#1686C8] dark:text-[#38BDF8] font-medium">
+                            {sc.meta} · {sc.industry}
+                          </div>
+                          <div className="mt-1 font-display text-sm font-bold text-[#101E3A] dark:text-slate-100">
+                            {sc.title}
+                          </div>
+                          <p className="mt-1.5 text-xs text-[#526477] dark:text-slate-400 line-clamp-2 leading-relaxed">
+                            {sc.prompt}
+                          </p>
+                        </button>
+                      ))}
                   </div>
                 </div>
               </div>
@@ -598,17 +734,21 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                     className={`rounded-xl border p-5 ${
                       msg.role === 'user'
                         ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
-                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'
+                        : 'bg-white dark:bg-slate-900 border-[#DCE4EE] dark:border-slate-700'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-4 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
                       <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-semibold text-slate-900 dark:text-slate-100">
-                          {msg.role === 'user' ? 'Client / Engineer Inquiry' : 'VALNUSA Advisory Report'}
+                        <span className="font-semibold text-[#101E3A] dark:text-slate-100">
+                          {msg.role === 'user'
+                            ? isId
+                              ? 'Pertanyaan Klien / Engineer'
+                              : 'Client / Engineer Inquiry'
+                            : 'PALAPA · Mr. Palapa Intelligence'}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>
-                          {ADVISORY_MODES.find((m) => m.id === msg.mode)?.shortLabel || 'Advisory'}
+                          {ADVISORY_MODES.find((m) => m.id === msg.mode)?.shortLabel || 'Integrated'}
                         </span>
                         {msg.attachmentName && (
                           <>
@@ -627,7 +767,7 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                           >
                             {copiedId === msg.id ? (
                               <>
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <Check className="w-3.5 h-3.5 text-[#1686C8]" />
                                 Copied
                               </>
                             ) : (
@@ -654,7 +794,7 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                         {msg.content}
                       </div>
                     ) : (
-                      <div className="vtba-prose text-slate-800 dark:text-slate-200">
+                      <div className="valnusa-prose text-slate-800 dark:text-slate-200">
                         <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
                       </div>
                     )}
@@ -662,10 +802,11 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                 ))}
 
                 {isStreaming && (
-                  <div className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-5">
+                  <div className="rounded-xl border border-[#DCE4EE] dark:border-slate-700 bg-white dark:bg-slate-900 p-5">
                     <div className="flex items-center justify-between gap-4 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
-                      <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                        VALNUSA Advisory Report · Generating Analysis
+                      <span className="text-xs font-semibold text-[#101E3A] dark:text-slate-100">
+                        PALAPA · Mr. Palapa Intelligence ·{' '}
+                        {isId ? 'Menyusun Analisis' : 'Generating Analysis'}
                       </span>
                       <button
                         type="button"
@@ -677,12 +818,14 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                       </button>
                     </div>
                     {streamingText ? (
-                      <div className="vtba-prose text-slate-800 dark:text-slate-200">
+                      <div className="valnusa-prose text-slate-800 dark:text-slate-200">
                         <ReactMarkdown remarkPlugins={[remarkGfm]}>{streamingText}</ReactMarkdown>
                       </div>
                     ) : (
                       <div className="text-sm text-slate-500 dark:text-slate-400">
-                        Evaluating engineering parameters, standards, and business impact...
+                        {isId
+                          ? 'Mengevaluasi parameter teknik, standar referensi, dan dampak bisnis...'
+                          : 'Evaluating engineering parameters, standards, and business impact...'}
                       </div>
                     )}
                   </div>
@@ -715,12 +858,13 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
             {calculationContext && (
               <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300">
                 <span className="truncate">
-                  Attached Worksheet: <strong className="font-semibold">{calculationContext.title}</strong>
+                  {isId ? 'Konteks Terlampir:' : 'Attached Context:'}{' '}
+                  <strong className="font-semibold">{calculationContext.title}</strong>
                 </span>
                 <button
                   type="button"
                   onClick={onClearCalculationContext}
-                  className="text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 shrink-0"
+                  className="text-slate-500 hover:text-[#101E3A] dark:hover:text-slate-100 shrink-0"
                 >
                   Clear
                 </button>
@@ -735,15 +879,15 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                     className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200"
                   >
                     {att.previewUrl ? (
-                      <ImageIcon className="w-3.5 h-3.5 text-[#0F4C81] dark:text-sky-400 shrink-0" />
+                      <ImageIcon className="w-3.5 h-3.5 text-[#1686C8] dark:text-[#38BDF8] shrink-0" />
                     ) : (
-                      <FileText className="w-3.5 h-3.5 text-[#0F4C81] dark:text-sky-400 shrink-0" />
+                      <FileText className="w-3.5 h-3.5 text-[#1686C8] dark:text-[#38BDF8] shrink-0" />
                     )}
                     <span className="truncate max-w-[180px]">{att.name}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveAttachment(att.id)}
-                      className="text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                      className="text-slate-400 hover:text-[#101E3A] dark:hover:text-slate-100"
                       aria-label={`Remove ${att.name}`}
                     >
                       <X className="w-3.5 h-3.5" />
@@ -766,7 +910,7 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={attachments.length >= 3 || isStreaming}
-                className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors shrink-0"
+                className="p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors shrink-0"
                 title="Attach equipment photo, PDF datasheet, or CSV log (max 3 files)"
                 aria-label="Attach file"
               >
@@ -783,17 +927,21 @@ export const AdvisoryConsole: React.FC<AdvisoryConsoleProps> = ({
                     void handleSubmit();
                   }
                 }}
-                placeholder="Describe your industrial problem, equipment parameters, technology question, or business case..."
-                className="flex-1 resize-none px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
+                placeholder={
+                  isId
+                    ? 'Jelaskan kendala peralatan, parameter proses, pertanyaan teknologi, atau kasus investasi untuk Mr. Palapa (PALAPA)...'
+                    : 'Ask Mr. Palapa (PALAPA) about equipment diagnostics, reliability, technology selection, or CAPEX/ROI cases...'
+                }
+                className="flex-1 resize-none px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[#101E3A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1686C8]"
               />
 
               <button
                 type="submit"
                 disabled={isStreaming || (!input.trim() && attachments.length === 0)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium rounded-lg bg-[#147FA8] text-white hover:bg-[#116b8e] disabled:opacity-50 transition-colors shrink-0 whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium rounded-lg bg-[#1686C8] text-white hover:bg-[#1272AC] disabled:opacity-50 transition-colors shrink-0 whitespace-nowrap"
               >
                 <Send className="w-4 h-4" />
-                Advise
+                {isId ? 'Tanya Mr. Palapa' : 'Ask Mr. Palapa'}
               </button>
             </form>
           </div>

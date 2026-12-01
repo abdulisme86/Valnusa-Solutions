@@ -111,7 +111,7 @@ service cloud.firestore {
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
-        && data.type in ['pump_hydraulics', 'roi_tco']
+        && data.type in ['pump_hydraulics', 'compressor_air', 'control_valve', 'psv_relief', 'heat_exchanger', 'universal_equipment', 'roi_tco']
         && data.industry is string && data.industry.size() >= 1 && data.industry.size() <= 80
         && data.summaryMetric is string && data.summaryMetric.size() >= 1 && data.summaryMetric.size() <= 180
         && data.inputs is map && data.inputs.size() <= 30

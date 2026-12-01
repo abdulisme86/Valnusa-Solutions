@@ -62,7 +62,7 @@
     },
     "AdvisorySession": {
       "title": "AdvisorySession",
-      "description": "A persistent VTBA engineering or business advisory thread owned by an authenticated user.",
+      "description": "A persistent VALNUSA engineering or business advisory thread owned by an authenticated user.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -170,7 +170,15 @@
         },
         "type": {
           "type": "string",
-          "enum": ["pump_hydraulics", "roi_tco"]
+          "enum": [
+            "pump_hydraulics",
+            "compressor_air",
+            "control_valve",
+            "psv_relief",
+            "heat_exchanger",
+            "universal_equipment",
+            "roi_tco"
+          ]
         },
         "industry": {
           "type": "string",
@@ -378,7 +386,7 @@
     },
     "/sessions/{sessionId}": {
       "schema": { "$ref": "#/entities/AdvisorySession" },
-      "description": "User-owned VTBA advisory consultation threads."
+      "description": "User-owned VALNUSA advisory consultation threads."
     },
     "/sessions/{sessionId}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/AdvisoryMessage" },

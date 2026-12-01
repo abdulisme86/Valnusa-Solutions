@@ -22,17 +22,34 @@ import {
   where,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
-import type {
-  AccessTier,
-  AdvisoryMessage,
-  AdvisoryMode,
-  AdvisorySession,
-  EngineeringAssessment,
-  FormalReportRecord,
-  InternalBrief,
-  InternalBriefCategory,
-  LanguagePreference,
+import {
+  type AccessTier,
+  type AdvisoryMessage,
+  type AdvisoryMode,
+  type AdvisorySession,
+  type AssessmentType,
+  type EngineeringAssessment,
+  type FormalReportRecord,
+  type InternalBrief,
+  type InternalBriefCategory,
+  type LanguagePreference,
 } from '../types/vtba';
+
+const VALID_ASSESSMENT_TYPES: AssessmentType[] = [
+  'pump_hydraulics',
+  'compressor_air',
+  'control_valve',
+  'psv_relief',
+  'heat_exchanger',
+  'universal_equipment',
+  'roi_tco',
+];
+
+function normalizeAssessmentType(raw: unknown): AssessmentType {
+  return typeof raw === 'string' && VALID_ASSESSMENT_TYPES.includes(raw as AssessmentType)
+    ? (raw as AssessmentType)
+    : 'pump_hydraulics';
+}
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -196,6 +213,52 @@ export async function checkFirestoreInternalEligibility(uid: string): Promise<bo
     return adminSnap.exists();
   } catch {
     return false;
+  }
+}
+
+export interface UserProfilePreferences {
+  displayName: string;
+  defaultIndustry: string;
+  preferredLanguage: LanguagePreference;
+}
+
+export async function fetchUserProfile(uid: string): Promise<UserProfilePreferences | null> {
+  const path = `users/${uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return {
+      displayName: String(data.displayName || 'Engineer'),
+      defaultIndustry: String(data.defaultIndustry || 'General Manufacturing'),
+      preferredLanguage: (data.preferredLanguage as LanguagePreference) || 'auto',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function updateUserProfilePreferences(
+  uid: string,
+  updates: Partial<UserProfilePreferences>
+): Promise<void> {
+  const path = `users/${uid}`;
+  try {
+    const payload: Record<string, unknown> = {
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof updates.displayName === 'string') {
+      payload.displayName = clampText(updates.displayName, 120, 'Engineer');
+    }
+    if (typeof updates.defaultIndustry === 'string') {
+      payload.defaultIndustry = clampText(updates.defaultIndustry, 80, 'General Manufacturing');
+    }
+    if (updates.preferredLanguage) {
+      payload.preferredLanguage = updates.preferredLanguage;
+    }
+    await updateDoc(doc(db, 'users', uid), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
@@ -368,7 +431,7 @@ export async function fetchUserAssessments(uid: string): Promise<EngineeringAsse
         id: d.id,
         ownerId: String(data.ownerId || uid),
         title: String(data.title || 'Engineering Assessment'),
-        type: data.type === 'roi_tco' ? 'roi_tco' : 'pump_hydraulics',
+        type: normalizeAssessmentType(data.type),
         industry: String(data.industry || 'General Manufacturing'),
         summaryMetric: String(data.summaryMetric || ''),
         inputs: (data.inputs as Record<string, number | string>) || {},
@@ -387,7 +450,7 @@ export async function saveEngineeringAssessment(params: {
   assessmentId: string;
   ownerId: string;
   title: string;
-  type: 'pump_hydraulics' | 'roi_tco';
+  type: AssessmentType;
   industry: string;
   summaryMetric: string;
   inputs: Record<string, number | string>;
@@ -472,7 +535,7 @@ export async function saveFormalReportRecord(params: {
   try {
     await setDoc(doc(db, 'reports', params.reportId), {
       ownerId: params.ownerId,
-      reportNumber: clampText(params.reportNumber, 64, 'VTBA-RPT'),
+      reportNumber: clampText(params.reportNumber, 64, 'VNS-RPT'),
       title: clampText(params.title, 180, 'Advisory Report'),
       reportType: clampText(params.reportType, 80, 'Technical Advisory Report'),
       industry: clampText(params.industry, 80, 'General Manufacturing'),

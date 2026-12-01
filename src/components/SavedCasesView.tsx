@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Search, Trash2 } from 'lucide-react';
-import type { AdvisorySession, EngineeringAssessment } from '../types/vtba';
+import { ASSESSMENT_TYPE_LABELS, type AdvisorySession, type EngineeringAssessment } from '../types/vtba';
 
 interface SavedCasesViewProps {
   isAuthenticated: boolean;
@@ -58,17 +58,18 @@ export const SavedCasesView: React.FC<SavedCasesViewProps> = ({
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-8 py-16">
         <div className="bg-white dark:bg-slate-900 border border-[#DCE4EE] dark:border-slate-800 rounded-xl p-8 text-center">
-          <h1 className="font-display text-xl font-bold text-[#102747] dark:text-slate-100">
+          <h1 className="font-display text-xl font-bold text-[#101E3A] dark:text-slate-100">
             My Consultations &amp; Saved Assessments
           </h1>
           <p className="mt-2 text-sm text-[#526477] dark:text-slate-400 max-w-lg mx-auto">
-            Sign in with your Google account to save consultation threads, engineering pump
-            calculations, and CAPEX/OPEX/TCO business cases securely across sessions and devices.
+            Sign in with your Google account to save consultation threads, multi-equipment
+            engineering calculations, and CAPEX/OPEX/TCO business cases securely across sessions and
+            devices.
           </p>
           <button
             type="button"
             onClick={onSignIn}
-            className="mt-5 px-5 py-2.5 min-h-[44px] text-sm font-semibold rounded-lg bg-[#147FA8] text-white hover:bg-[#116b8e] transition-colors"
+            className="mt-5 px-5 py-2.5 min-h-[44px] text-sm font-semibold rounded-lg bg-[#1686C8] text-white hover:bg-[#116b8e] transition-colors"
           >
             Sign In with Google
           </button>
@@ -81,7 +82,7 @@ export const SavedCasesView: React.FC<SavedCasesViewProps> = ({
     <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8 space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#DCE4EE] dark:border-slate-800">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#102747] dark:text-slate-100">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#101E3A] dark:text-slate-100">
             My Consultations &amp; Saved Calculations
           </h1>
           <p className="mt-1 text-sm text-[#526477] dark:text-slate-400">
@@ -237,8 +238,8 @@ export const SavedCasesView: React.FC<SavedCasesViewProps> = ({
 
               {filteredAssessments.length === 0 ? (
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-sm text-slate-600 dark:text-slate-400">
-                  No saved pump hydraulic or CAPEX/ROI calculations yet. Save a calculation from the
-                  Engineering &amp; ROI workbench to see it here.
+                  No saved engineering equipment or CAPEX/ROI calculations yet. Save a calculation
+                  from the Engineering &amp; ROI workbench to see it here.
                 </div>
               ) : (
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
@@ -263,7 +264,7 @@ export const SavedCasesView: React.FC<SavedCasesViewProps> = ({
                               {assess.title}
                             </td>
                             <td className="px-4 py-3 text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                              {assess.type === 'pump_hydraulics' ? 'Pump Hydraulics' : 'CAPEX / ROI / TCO'}
+                              {ASSESSMENT_TYPE_LABELS[assess.type] || assess.type}
                             </td>
                             <td className="px-4 py-3 text-slate-600 dark:text-slate-400 whitespace-nowrap">
                               {assess.industry}
@@ -278,7 +279,7 @@ export const SavedCasesView: React.FC<SavedCasesViewProps> = ({
                                   onClick={() => onAnalyzeAssessment(assess)}
                                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md text-[#0F4C81] dark:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                                 >
-                                  Send to VTBA
+                                  Consult with Mr. Palapa
                                   <ArrowUpRight className="w-3.5 h-3.5" />
                                 </button>
                                 <button

@@ -15,10 +15,66 @@ export type WorkspaceTab =
   | 'insights'
   | 'contact'
   | 'workspace'
+  | 'digital-workspace'
   | 'calculators'
   | 'reports'
   | 'cases'
   | 'internal';
+
+export type WorkspaceSectionId =
+  | 'dashboard'
+  | 'consultations'
+  | 'history'
+  | 'projects'
+  | 'documents'
+  | 'reports'
+  | 'calculators'
+  | 'profile'
+  | 'settings'
+  | 'internal';
+
+export const PALAPA_PLATFORM_URL = 'https://mr-palapa.ai.studio';
+
+export type PalapaDomainId =
+  | 'engineering'
+  | 'technology'
+  | 'reliability'
+  | 'automation'
+  | 'business'
+  | 'research';
+
+export type SolutionId =
+  | 'engineering-solutions'
+  | 'maintenance-reliability'
+  | 'industrial-technology'
+  | 'digitalization-iiot'
+  | 'automation-control'
+  | 'business-technical-advisory';
+
+export type IndustrySlug =
+  | 'mining-mineral'
+  | 'oil-gas-petrochemical'
+  | 'power-generation-energy'
+  | 'cement-building-materials'
+  | 'water-wastewater'
+  | 'palm-oil-oleochemical'
+  | 'fertilizer-chemical'
+  | 'general-manufacturing';
+
+export type TechnologyCategoryId =
+  | 'condition-monitoring'
+  | 'predictive-ai-analytics'
+  | 'industrial-iot-digitalization'
+  | 'smart-automation-control';
+
+export type KnowledgeCategoryId =
+  | 'industrial-insights'
+  | 'engineering-knowledge'
+  | 'maintenance-reliability'
+  | 'technology-trends'
+  | 'digital-transformation'
+  | 'business-leadership'
+  | 'research-case-studies';
 
 export type ServiceModuleId =
   | 'technical-assistant'
@@ -42,13 +98,13 @@ export interface ServiceModuleMeta {
 export const SERVICE_MODULES: ServiceModuleMeta[] = [
   {
     id: 'technical-assistant',
-    indexLabel: 'Service 01',
-    title: 'Technical Assistant',
-    shortTitle: 'Technical Assistant',
+    indexLabel: 'Domain 01',
+    title: 'Engineering Intelligence',
+    shortTitle: 'Engineering',
     description: 'Engineering consultation, troubleshooting & technical analysis.',
     defaultMode: 'assistant',
     workspaceWelcome:
-      'Describe your equipment issue, operating parameters, or attach datasheets, P&ID excerpts, or nameplate photos. VTBA will identify the relevant engineering domain automatically.',
+      'Describe your equipment issue, operating parameters, or attach datasheets, P&ID excerpts, or nameplate photos. Mr. Palapa (PALAPA) identifies the relevant engineering domain automatically.',
     scope: [
       'Mechanical and rotating equipment',
       'Pumps, compressors, turbines and motors',
@@ -63,9 +119,9 @@ export const SERVICE_MODULES: ServiceModuleMeta[] = [
       {
         title: 'Centrifugal Pump Cavitation & Seal Failure',
         meta: 'Mechanical · Hydraulics',
-        industry: 'Palm Oil Processing',
+        industry: 'Chemical & Petrochemical',
         prompt:
-          'Our centrifugal transfer pump handling crude palm oil at 85 C experiences recurring mechanical seal leaks every 6 weeks along with high-frequency vibration near the suction flange. Walk through possible root causes, required field measurements to verify NPSHa vs NPSHr, and practical corrective options.',
+          'Our centrifugal transfer pump handling hot process fluid at 85 C experiences recurring mechanical seal leaks every 6 weeks along with high-frequency vibration near the suction flange. Walk through possible root causes, required field measurements to verify NPSHa vs NPSHr, and practical corrective options.',
       },
       {
         title: 'Control Valve Hunting at Low Flow',
@@ -316,6 +372,25 @@ export interface AdvisorySession {
   updatedAtMs: number;
 }
 
+export type AssessmentType =
+  | 'pump_hydraulics'
+  | 'compressor_air'
+  | 'control_valve'
+  | 'psv_relief'
+  | 'heat_exchanger'
+  | 'universal_equipment'
+  | 'roi_tco';
+
+export const ASSESSMENT_TYPE_LABELS: Record<AssessmentType, string> = {
+  pump_hydraulics: 'Pump Hydraulics & Energy',
+  compressor_air: 'Compressor & Blower Power',
+  control_valve: 'Control Valve (Cv) Sizing',
+  psv_relief: 'PSV Relief (API 520)',
+  heat_exchanger: 'Heat Exchanger (LMTD)',
+  universal_equipment: 'Universal / Skid Load',
+  roi_tco: 'CAPEX / ROI / NPV / TCO',
+};
+
 export interface PumpCalcInputs {
   flowRateM3h: number;
   totalHeadM: number;
@@ -337,6 +412,122 @@ export interface PumpCalcOutputs {
   upgradedElectricalPowerKw: number;
   annualEnergySavingsKwh: number;
   annualCostSavingsUsd: number;
+}
+
+export interface CompressorCalcInputs {
+  flowRateNm3h: number;
+  suctionPressureBara: number;
+  dischargePressureBara: number;
+  suctionTempC: number;
+  gasGammaK: number;
+  stages: number;
+  isentropicEffPct: number;
+  mechMotorEffPct: number;
+  operatingHoursPerYear: number;
+  electricityTariffUsd: number;
+}
+
+export interface CompressorCalcOutputs {
+  overallCompressionRatio: number;
+  stageCompressionRatio: number;
+  actualSuctionFlowM3h: number;
+  isentropicPowerKw: number;
+  shaftPowerKw: number;
+  electricalPowerKw: number;
+  estStageDischargeTempC: number;
+  specificPowerKwPerNm3Min: number;
+  annualEnergyKwh: number;
+  annualEnergyCostUsd: number;
+}
+
+export interface ControlValveCalcInputs {
+  serviceFluid: 'liquid' | 'gas';
+  flowRate: number;
+  inletPressureBarg: number;
+  outletPressureBarg: number;
+  fluidSgOrMw: number;
+  operatingTempC: number;
+  ratedValveCv: number;
+  pipeIdMm: number;
+}
+
+export interface ControlValveCalcOutputs {
+  deltaPBar: number;
+  pressureDropRatioX: number;
+  expansionFactorY: number;
+  requiredCv: number;
+  requiredKv: number;
+  valveOpeningPctOfRatedCv: number;
+  pipeVelocityMs: number;
+  sizingStatus: string;
+}
+
+export interface PsvCalcInputs {
+  fluidPhase: 'gas' | 'liquid';
+  relievingFlow: number;
+  setPressureBarg: number;
+  overpressurePct: number;
+  backpressureBarg: number;
+  relievingTempC: number;
+  mwOrSg: number;
+  gasKappaK: number;
+  compressibilityZ: number;
+}
+
+export interface PsvCalcOutputs {
+  relievingPressureBara: number;
+  deltaPBar: number;
+  backpressurePctOfSet: number;
+  requiredAreaMm2: number;
+  recommendedOrificeCode: string;
+  recommendedOrificeAreaMm2: number;
+  orificeMarginPct: number;
+}
+
+export interface HeatExchangerCalcInputs {
+  flowType: 'counter' | 'parallel';
+  hotFlowKgh: number;
+  hotCpKjKgK: number;
+  hotInC: number;
+  hotOutC: number;
+  coldInC: number;
+  coldOutC: number;
+  coldCpKjKgK: number;
+  overallUWm2K: number;
+  designMarginPct: number;
+}
+
+export interface HeatExchangerCalcOutputs {
+  heatDutyKw: number;
+  requiredColdFlowKgh: number;
+  dt1C: number;
+  dt2C: number;
+  lmtdC: number;
+  cleanAreaM2: number;
+  designAreaM2: number;
+  tempCrossValid: boolean;
+}
+
+export interface UniversalEquipCalcInputs {
+  equipmentLabel: string;
+  unitCount: number;
+  ratedPowerPerUnitKw: number;
+  loadFactorPct: number;
+  driveEfficiencyPct: number;
+  auxControlLoadKw: number;
+  operatingHoursPerYear: number;
+  electricityTariffUsd: number;
+  annualMaintenanceUsd: number;
+}
+
+export interface UniversalEquipCalcOutputs {
+  totalNameplateKw: number;
+  activeProcessKw: number;
+  totalElectricalDrawKw: number;
+  dailyEnergyKwh: number;
+  annualEnergyKwh: number;
+  annualElectricityCostUsd: number;
+  totalAnnualOperatingCostUsd: number;
 }
 
 export interface RoiCalcInputs {
@@ -366,7 +557,7 @@ export interface EngineeringAssessment {
   id: string;
   ownerId: string;
   title: string;
-  type: 'pump_hydraulics' | 'roi_tco';
+  type: AssessmentType;
   industry: string;
   summaryMetric: string;
   inputs: Record<string, number | string>;

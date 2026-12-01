@@ -1,16 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   AlertCircle,
   ArrowRight,
   Check,
   Copy,
   Download,
+  Eye,
   FileCheck,
   FileText,
   Mail,
+  Pencil,
   Trash2,
 } from 'lucide-react';
 import { fetchSessionMessages } from '../lib/firebase';
+import { ValnusaBrandMark } from './ValnusaBrandMark';
 import {
   INDUSTRY_VERTICALS,
   REPORT_TYPES,
@@ -55,7 +60,7 @@ function generateReportNumber(): string {
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   const suffix = String(Math.floor(1000 + Math.random() * 9000));
-  return `VTBA-RPT-${y}${m}${d}-${suffix}`;
+  return `VNS-RPT-${y}${m}${d}-${suffix}`;
 }
 
 export const ReportStudio: React.FC<ReportStudioProps> = ({
@@ -93,6 +98,7 @@ export const ReportStudio: React.FC<ReportStudioProps> = ({
 
   const [composing, setComposing] = useState(false);
   const [draft, setDraft] = useState<ComposedReportDraft | null>(null);
+  const [viewMode, setViewMode] = useState<'preview' | 'edit'>('preview');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [renderingPdf, setRenderingPdf] = useState(false);
@@ -143,7 +149,7 @@ export const ReportStudio: React.FC<ReportStudioProps> = ({
   const activeTranscript = useMemo(
     () =>
       activeMessages
-        .map((m) => `${m.role === 'user' ? 'CLIENT/ENGINEER' : 'VTBA ADVISOR'}: ${m.content}`)
+        .map((m) => `${m.role === 'user' ? 'CLIENT/ENGINEER' : 'VALNUSA ADVISOR'}: ${m.content}`)
         .join('\n\n'),
     [activeMessages]
   );
@@ -161,7 +167,7 @@ export const ReportStudio: React.FC<ReportStudioProps> = ({
       try {
         const msgs = await fetchSessionMessages(selectedSessionId, uid);
         transcript = msgs
-          .map((m) => `${m.role === 'user' ? 'CLIENT/ENGINEER' : 'VTBA ADVISOR'}: ${m.content}`)
+          .map((m) => `${m.role === 'user' ? 'CLIENT/ENGINEER' : 'VALNUSA ADVISOR'}: ${m.content}`)
           .join('\n\n');
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : 'Unable to load saved consultation.');
@@ -207,6 +213,7 @@ export const ReportStudio: React.FC<ReportStudioProps> = ({
       }
 
       setDraft(payload.report);
+      setViewMode('preview');
       setReportNumber(generateReportNumber());
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to compose report.');
@@ -382,10 +389,10 @@ export const ReportStudio: React.FC<ReportStudioProps> = ({
     <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8 space-y-8">
       {/* Header */}
       <div className="pb-5 border-b border-[#DCE4EE] dark:border-slate-800">
-        <div className="text-xs font-semibold text-[#147FA8] dark:text-[#20B9D2]">
+        <div className="text-xs font-semibold text-[#1686C8] dark:text-[#38BDF8]">
           VALNUSA · Formal Engineering &amp; Business Report Studio
         </div>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#102747] dark:text-slate-100">
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#101E3A] dark:text-slate-100">
           My Reports &amp; PDF Studio
         </h1>
         <p className="mt-1 text-sm text-[#526477] dark:text-slate-400">
@@ -599,86 +606,267 @@ export const ReportStudio: React.FC<ReportStudioProps> = ({
             </div>
           ) : (
             <div className="space-y-5">
-              {/* Editable Structured Draft */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+              {/* White Clean International Standard Report Preview & Editor */}
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
-                  <div>
-                    <div className="text-xs font-mono text-cyan-700 dark:text-cyan-400">
-                      {reportNumber} · v{version} · {reportType}
-                    </div>
-                    <input
-                      type="text"
-                      value={draft.title}
-                      onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                      className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100 bg-transparent border-b border-transparent focus:border-slate-300 focus:outline-none w-full"
-                    />
+                  <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('preview')}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                        viewMode === 'preview'
+                          ? 'bg-white dark:bg-slate-900 text-[#101E3A] dark:text-slate-100 shadow-sm'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      Document View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('edit')}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                        viewMode === 'edit'
+                          ? 'bg-white dark:bg-slate-900 text-[#101E3A] dark:text-slate-100 shadow-sm'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Edit Draft
+                    </button>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => void handleRenderPdf()}
                     disabled={renderingPdf}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg bg-[#0A2540] text-white hover:bg-[#0F4C81] disabled:opacity-50 transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-[#101E3A] text-white hover:bg-[#1686C8] disabled:opacity-50 transition-colors whitespace-nowrap"
                   >
-                    <FileCheck className="w-4 h-4 text-cyan-300" />
+                    <FileCheck className="w-4 h-4 text-[#38BDF8]" />
                     {renderingPdf ? 'Rendering PDF...' : 'Render Branded PDF'}
                   </button>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Executive Summary
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={draft.executiveSummary}
-                    onChange={(e) => setDraft({ ...draft, executiveSummary: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 leading-relaxed"
-                  />
-                </div>
-
-                {draft.missingInformation.length > 0 && (
-                  <div className="p-3.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/60">
-                    <div className="text-xs font-semibold text-amber-900 dark:text-amber-300">
-                      Missing Information / Clarification Required
+                {viewMode === 'preview' ? (
+                  /* White Clean International Standard Sheet (intentionally crisp white paper) */
+                  <article className="bg-white text-slate-900 border border-slate-200 rounded-lg p-6 sm:p-9 space-y-7 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+                    {/* Letterhead */}
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-slate-200">
+                      <ValnusaBrandMark variant="header" compact />
+                      <div className="border border-slate-200 rounded-md px-3.5 py-2 bg-slate-50/70 text-[11px] font-mono tabular-nums space-y-0.5 text-slate-700 min-w-[210px]">
+                        <div className="flex items-center justify-between gap-4">
+                          <span className="text-slate-500 font-semibold">DOC NO.</span>
+                          <span className="text-[#101E3A] font-semibold">{reportNumber}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                          <span className="text-slate-500 font-semibold">REV / DATE</span>
+                          <span>
+                            v{version} · {new Date().toISOString().slice(0, 10)}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <ul className="mt-1.5 list-disc list-inside text-xs text-amber-800 dark:text-amber-200 space-y-0.5">
-                      {draft.missingInformation.map((item, idx) => (
-                        <li key={idx}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
 
-                <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
-                  {draft.sections.map((sec, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 space-y-2"
-                    >
+                    {/* Title Block */}
+                    <div className="space-y-2 pb-4 border-b border-slate-200">
+                      <div className="text-xs font-semibold tracking-wider text-[#1686C8] uppercase">
+                        {reportType}
+                      </div>
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-[#101E3A] leading-snug">
+                        {draft.title}
+                      </h3>
+                      <div className="text-xs text-slate-500">
+                        {clientName} · {industry} · {documentStatus}
+                      </div>
+                    </div>
+
+                    {/* ISO-Style Document Control Metadata Table */}
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs border-collapse border border-slate-200">
+                        <tbody>
+                          <tr className="border-b border-slate-200">
+                            <th className="w-44 text-left px-3 py-2 bg-slate-50 font-semibold text-slate-600 border-r border-slate-200">
+                              Report Number
+                            </th>
+                            <td className="px-3 py-2 font-mono text-slate-900 border-r border-slate-200">
+                              {reportNumber}
+                            </td>
+                            <th className="w-36 text-left px-3 py-2 bg-slate-50 font-semibold text-slate-600 border-r border-slate-200">
+                              Revision
+                            </th>
+                            <td className="px-3 py-2 font-mono text-slate-900">v{version}</td>
+                          </tr>
+                          <tr className="border-b border-slate-200">
+                            <th className="text-left px-3 py-2 bg-slate-50 font-semibold text-slate-600 border-r border-slate-200">
+                              Client / Facility
+                            </th>
+                            <td className="px-3 py-2 text-slate-900 border-r border-slate-200">
+                              {clientName}
+                            </td>
+                            <th className="text-left px-3 py-2 bg-slate-50 font-semibold text-slate-600 border-r border-slate-200">
+                              Industry Sector
+                            </th>
+                            <td className="px-3 py-2 text-slate-900">{industry}</td>
+                          </tr>
+                          <tr>
+                            <th className="text-left px-3 py-2 bg-slate-50 font-semibold text-slate-600 border-r border-slate-200">
+                              Document Status
+                            </th>
+                            <td className="px-3 py-2 text-slate-900 border-r border-slate-200">
+                              {documentStatus}
+                            </td>
+                            <th className="text-left px-3 py-2 bg-slate-50 font-semibold text-slate-600 border-r border-slate-200">
+                              Prepared By
+                            </th>
+                            <td className="px-3 py-2 text-slate-900">
+                              VALNUSA Engineering Advisory
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Executive Summary */}
+                    <section className="space-y-2">
+                      <h4 className="font-display text-sm font-bold text-[#101E3A] pb-1.5 border-b border-slate-200">
+                        Executive Summary
+                      </h4>
+                      <p className="text-[13.5px] leading-relaxed text-slate-700 whitespace-pre-line">
+                        {draft.executiveSummary}
+                      </p>
+                    </section>
+
+                    {/* Verification & Information Gaps */}
+                    {draft.missingInformation.length > 0 && (
+                      <section className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                        <h4 className="font-display text-xs font-bold tracking-wide text-[#101E3A] uppercase">
+                          Information Gaps &amp; Field Verification Requirements
+                        </h4>
+                        <ul className="list-disc list-outside ml-4 text-[13px] text-slate-700 space-y-1 leading-relaxed">
+                          {draft.missingInformation.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+
+                    {/* Full Structured Engineering / Advisory Sections */}
+                    <div className="space-y-6">
+                      {draft.sections.map((sec, idx) => (
+                        <section key={idx} className="space-y-2">
+                          <h4 className="font-display text-sm font-bold text-[#101E3A] pb-1.5 border-b border-slate-200">
+                            {sec.heading}
+                          </h4>
+                          <div className="valnusa-prose text-slate-700 text-[13.5px]">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{sec.body}</ReactMarkdown>
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+
+                    {/* Governance & Disclaimer */}
+                    <section className="pt-4 border-t border-slate-200 space-y-2">
+                      <h4 className="font-display text-xs font-bold tracking-wide text-[#101E3A] uppercase">
+                        References, Governance &amp; Technical Disclaimer
+                      </h4>
+                      <p className="text-xs leading-relaxed text-slate-600">{draft.disclaimer}</p>
+                    </section>
+
+                    {/* International Review & Sign-Off Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 border border-slate-200 rounded-md overflow-hidden text-xs">
+                      <div className="p-3 bg-slate-50/60 border-b sm:border-b-0 sm:border-r border-slate-200 space-y-1">
+                        <div className="font-semibold text-[#101E3A]">Prepared By</div>
+                        <div className="text-slate-600">VALNUSA Advisory System</div>
+                        <div className="text-slate-500 font-mono text-[11px]">
+                          {new Date().toISOString().slice(0, 10)}
+                        </div>
+                      </div>
+                      <div className="p-3 border-b sm:border-b-0 sm:border-r border-slate-200 space-y-1">
+                        <div className="font-semibold text-[#101E3A]">Site Engineering Review</div>
+                        <div className="text-slate-400">Name / Signature</div>
+                        <div className="text-slate-400 font-mono text-[11px]">Date: ___________</div>
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <div className="font-semibold text-[#101E3A]">Client Acceptance</div>
+                        <div className="text-slate-400">Name / Signature</div>
+                        <div className="text-slate-400 font-mono text-[11px]">Date: ___________</div>
+                      </div>
+                    </div>
+                  </article>
+                ) : (
+                  /* Editable Structured Draft Mode */
+                  <div className="space-y-4">
+                    <div>
+                      <div className="text-xs font-mono text-[#1686C8] dark:text-[#38BDF8]">
+                        {reportNumber} · v{version} · {reportType}
+                      </div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mt-2 mb-1">
+                        Report Title
+                      </label>
                       <input
                         type="text"
-                        value={sec.heading}
-                        onChange={(e) => {
-                          const updated = [...draft.sections];
-                          updated[idx] = { ...sec, heading: e.target.value };
-                          setDraft({ ...draft, sections: updated });
-                        }}
-                        className="w-full text-xs font-semibold text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none"
-                      />
-                      <textarea
-                        rows={4}
-                        value={sec.body}
-                        onChange={(e) => {
-                          const updated = [...draft.sections];
-                          updated[idx] = { ...sec, body: e.target.value };
-                          setDraft({ ...draft, sections: updated });
-                        }}
-                        className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 leading-relaxed"
+                        value={draft.title}
+                        onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                        className="w-full px-3 py-2 text-sm font-bold text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#1686C8]"
                       />
                     </div>
-                  ))}
-                </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Executive Summary
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={draft.executiveSummary}
+                        onChange={(e) => setDraft({ ...draft, executiveSummary: e.target.value })}
+                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 leading-relaxed"
+                      />
+                    </div>
+
+                    {draft.missingInformation.length > 0 && (
+                      <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          Information Gaps &amp; Field Verification Requirements
+                        </div>
+                        <ul className="mt-1.5 list-disc list-inside text-xs text-slate-600 dark:text-slate-400 space-y-0.5">
+                          {draft.missingInformation.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="space-y-3">
+                      {draft.sections.map((sec, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 space-y-2"
+                        >
+                          <input
+                            type="text"
+                            value={sec.heading}
+                            onChange={(e) => {
+                              const updated = [...draft.sections];
+                              updated[idx] = { ...sec, heading: e.target.value };
+                              setDraft({ ...draft, sections: updated });
+                            }}
+                            className="w-full text-xs font-semibold text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none"
+                          />
+                          <textarea
+                            rows={5}
+                            value={sec.body}
+                            onChange={(e) => {
+                              const updated = [...draft.sections];
+                              updated[idx] = { ...sec, body: e.target.value };
+                              setDraft({ ...draft, sections: updated });
+                            }}
+                            className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 leading-relaxed"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Step 3: Confirmed PDF Download, Email Delivery & WhatsApp Share */}
@@ -699,7 +887,7 @@ export const ReportStudio: React.FC<ReportStudioProps> = ({
                       <button
                         type="button"
                         onClick={handleDownloadPdf}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#0F4C81] text-white hover:bg-[#0c3d68] transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#1686C8] text-white hover:bg-[#116ea6] transition-colors"
                       >
                         <Download className="w-3.5 h-3.5" />
                         Download PDF
@@ -826,10 +1014,10 @@ export const ReportStudio: React.FC<ReportStudioProps> = ({
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                     {savedReports.map((rpt) => (
                       <tr key={rpt.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                        <td className="px-4 py-3 font-mono text-[#102747] dark:text-slate-200 whitespace-nowrap">
+                        <td className="px-4 py-3 font-mono text-[#101E3A] dark:text-slate-200 whitespace-nowrap">
                           {rpt.reportNumber}
                         </td>
-                        <td className="px-4 py-3 font-medium text-[#102747] dark:text-slate-100 max-w-xs truncate">
+                        <td className="px-4 py-3 font-medium text-[#101E3A] dark:text-slate-100 max-w-xs truncate">
                           {rpt.title}
                         </td>
                         <td className="px-4 py-3 text-[#526477] dark:text-slate-400 whitespace-nowrap">
